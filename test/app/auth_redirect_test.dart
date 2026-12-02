@@ -202,7 +202,7 @@ void main() {
       expect(find.text('secret'), findsOneWidget);
 
       slowRead.complete(null);
-      await container.read(sessionProvider.notifier).ready;
+      await container.read(sessionProvider.notifier).ready();
       await tester.pumpAndSettle();
       expect(find.text('login'), findsOneWidget);
       expect(location().queryParameters['from'], '/secret');
@@ -210,7 +210,7 @@ void main() {
 
     testWidgets('a stored session keeps the protected page', (tester) async {
       await pumpRouter(tester, token: 'stored');
-      await container.read(sessionProvider.notifier).ready;
+      await container.read(sessionProvider.notifier).ready();
       await tester.pumpAndSettle();
       expect(find.text('secret'), findsOneWidget);
     });
@@ -219,7 +219,7 @@ void main() {
       tester,
     ) async {
       await pumpRouter(tester);
-      await container.read(sessionProvider.notifier).ready;
+      await container.read(sessionProvider.notifier).ready();
       await tester.pumpAndSettle();
       expect(find.text('login'), findsOneWidget);
 
@@ -233,7 +233,7 @@ void main() {
       tester,
     ) async {
       await pumpRouter(tester, token: 'stored');
-      await container.read(sessionProvider.notifier).ready;
+      await container.read(sessionProvider.notifier).ready();
       await tester.pumpAndSettle();
       expect(find.text('secret'), findsOneWidget);
 

@@ -62,7 +62,7 @@ Everything you normally change before publishing is in a few places:
 | --- | --- |
 | Your server address | `lib/app/env.dart`: change the `prod` entry's `apiBaseUrl` and `siteOrigin` to your store's domain (must be `https://`) |
 | App name | `ios/Runner/Info.plist` (`CFBundleDisplayName`, `CFBundleName`), `android/app/src/main/AndroidManifest.xml` (`android:label`), and `defaultAppName` in `lib/app/env.dart` |
-| Bundle ID / application ID | `com.yunliantiao.jiyunAppClient` in `android/app/build.gradle.kts`, the Android `MainActivity.kt` package folder, and `ios/Runner.xcodeproj` (or Xcode → Runner → Signing & Capabilities). It must be unique to you |
+| Bundle ID / application ID | Android: `com.hiobuy.app` in `android/app/build.gradle.kts` (`namespace`, `applicationId`) and the `MainActivity.kt` package folder. iOS: `com.yunliantiao.jiyunAppClient` in `ios/Runner.xcodeproj` (or Xcode → Runner → Signing & Capabilities). It must be unique to you |
 | App icon and splash screen | Replace the images in `tool/brand/`, then run `fvm dart pub global activate flutter_launcher_icons`, `fvm dart pub global run flutter_launcher_icons` and `fvm dart run flutter_native_splash:create` |
 | Logo inside the app | `assets/brand/` |
 | Colors | `lib/core/theme/app_colors.dart` (the brand orange is `#FF6A00`) |

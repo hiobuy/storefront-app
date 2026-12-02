@@ -21,7 +21,7 @@ Future<ProviderContainer> _container(FakeCartRepository repository) async {
     ],
   );
   addTearDown(container.dispose);
-  await container.read(sessionProvider.notifier).ready;
+  await container.read(sessionProvider.notifier).ready();
   await container.read(cartControllerProvider.future);
   return container;
 }
@@ -46,7 +46,7 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    await container.read(sessionProvider.notifier).ready;
+    await container.read(sessionProvider.notifier).ready();
     final snapshot = await container.read(cartControllerProvider.future);
     expect(snapshot.shops, isEmpty);
     expect(repo.loads, 0);

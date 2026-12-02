@@ -62,7 +62,7 @@ fvm flutter run --dart-define=ENV=prod
 | --- | --- |
 | 服务器地址 | `lib/app/env.dart`：把 `prod` 那一项的 `apiBaseUrl` 和 `siteOrigin` 改成你的商城域名（必须是 `https://`） |
 | App 名称 | `ios/Runner/Info.plist`（`CFBundleDisplayName`、`CFBundleName`）、`android/app/src/main/AndroidManifest.xml`（`android:label`），以及 `lib/app/env.dart` 中的 `defaultAppName` |
-| Bundle ID / Application ID | `android/app/build.gradle.kts` 中的 `com.yunliantiao.jiyunAppClient`、Android `MainActivity.kt` 所在的包目录，以及 `ios/Runner.xcodeproj`（或 Xcode → Runner → Signing & Capabilities）。必须换成你自己的唯一 ID |
+| Bundle ID / Application ID | Android：`android/app/build.gradle.kts` 中的 `com.hiobuy.app`（`namespace`、`applicationId`）和 `MainActivity.kt` 所在的包目录。iOS：`ios/Runner.xcodeproj` 中的 `com.yunliantiao.jiyunAppClient`（或 Xcode → Runner → Signing & Capabilities）。必须换成你自己的唯一 ID |
 | App 图标和启动页 | 替换 `tool/brand/` 里的图片，然后依次运行 `fvm dart pub global activate flutter_launcher_icons`、`fvm dart pub global run flutter_launcher_icons` 和 `fvm dart run flutter_native_splash:create` |
 | App 内的 Logo | `assets/brand/` |
 | 主题颜色 | `lib/core/theme/app_colors.dart`（品牌橙色是 `#FF6A00`） |

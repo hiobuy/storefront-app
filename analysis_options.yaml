@@ -2,7 +2,14 @@ include: package:flutter_lints/flutter.yaml
 
 # riverpod_lint 3.x is an analysis_server plugin (no custom_lint needed).
 plugins:
-  riverpod_lint: ^3.2.0
+  riverpod_lint:
+    version: ^3.2.0
+    diagnostics:
+      # The app's root ProviderScope is built inside RestartHost (rebuilt on an
+      # environment switch) and tests override providers in nested scopes, so
+      # these two report false positives. The app has no scoped providers.
+      missing_provider_scope: false
+      scoped_providers_should_specify_dependencies: false
 
 analyzer:
   exclude:

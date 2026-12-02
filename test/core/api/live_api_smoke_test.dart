@@ -58,7 +58,7 @@ void main() {
   test(
     'unauthenticated customer endpoint maps to UnauthorizedFailure',
     () async {
-      await container.read(sessionProvider.notifier).ready;
+      await container.read(sessionProvider.notifier).ready();
       await expectLater(
         guardApi(() => container.read(apiProvider).account.getMe()),
         throwsA(

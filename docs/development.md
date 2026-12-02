@@ -58,7 +58,18 @@ fvm flutter build appbundle
 # optionally: --obfuscate --split-debug-info=build/symbols
 ```
 
-Use your own bundle ID, Apple team and Android upload key (see the README's "Make it your own"). Never commit signing keys, `key.properties` or passwords.
+Use your own bundle ID, Apple team and Android upload key (see the README's "Make it your own").
+
+Android release signing reads `android/key.properties` (gitignored):
+
+```properties
+storePassword=...
+keyPassword=...
+keyAlias=upload
+storeFile=/absolute/path/to/upload.jks
+```
+
+Create the keystore once with `keytool -genkeypair -keystore upload.jks -storetype PKCS12 -alias upload -keyalg RSA -keysize 2048 -validity 10000` and keep it (and its password) outside the repo and backed up: Google Play only accepts updates signed with the same upload key. Without `key.properties`, release builds are signed with the debug key, which is fine for local testing but cannot be published. Never commit keystores, `key.properties` or passwords.
 
 `swift tool/store_screenshots/compose.swift <captures dir> <output dir>` turns iPhone 17 Pro simulator captures (named as in the script's `shots` list) into framed App Store images in the 6.3" and 6.9" sizes.
 
@@ -163,7 +174,6 @@ Copy lives in `assets/l10n/<locale>.json` (flat, English source keys, `en` plus 
 `.github/workflows/ci.yml` runs on every pull request, on pushes to `main` and on manual dispatch:
 
 - `check` (Linux): `pub get`, format check, `OPENAPI_OFFLINE=1 tool/gen_api.sh` (with `DART_CMD=dart`; the script defaults to `fvm dart` for local use), `flutter analyze`, `tool/check_l10n.dart`, `flutter test`, `flutter build apk --debug`. The Flutter version comes from `.fvmrc`.
-- `ios-build` (macOS): `flutter build ios --debug --no-codesign`, only on push to `main` or manual dispatch.
 
 ## Sign-in screens and Turnstile
 

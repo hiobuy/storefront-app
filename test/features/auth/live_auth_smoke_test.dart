@@ -43,7 +43,7 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    await container.read(sessionProvider.notifier).ready;
+    await container.read(sessionProvider.notifier).ready();
     final repo = container.read(authRepositoryProvider);
     final email =
         'm0_live_${DateTime.now().millisecondsSinceEpoch}@example.com';

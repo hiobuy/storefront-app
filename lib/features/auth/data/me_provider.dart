@@ -18,7 +18,11 @@ part 'me_provider.g.dart';
 Future<Me?> me(Ref ref) async {
   final session = ref.watch(sessionProvider);
   if (session is! SignedIn) return null;
+  // The cache is auto-dispose on purpose: when the session changes, the old
+  // session's entry (keyed by its token) is dropped instead of kept alive.
+  // ignore: riverpod_lint/only_use_keep_alive_inside_keep_alive
   final cache = ref.watch(_cachedMeProvider(session).notifier);
+  // ignore: riverpod_lint/only_use_keep_alive_inside_keep_alive
   final cacheReady = ref.read(_cachedMeProvider(session).future);
   final repository = ref.read(authRepositoryProvider);
 
@@ -43,6 +47,7 @@ AsyncValue<Me?> meProfile(Ref ref) {
     return network.unwrapPrevious();
   }
   if (session is SignedIn) {
+    // ignore: riverpod_lint/only_use_keep_alive_inside_keep_alive
     final cached = ref.watch(_cachedMeProvider(session)).value;
     if (cached != null) return AsyncData(cached);
   }

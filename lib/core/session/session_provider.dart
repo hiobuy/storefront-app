@@ -72,11 +72,11 @@ class Session extends _$Session {
   }
 
   /// Resolves once the stored session has been loaded.
-  Future<void> get ready => _restoring ?? Future<void>.value();
+  Future<void> ready() => _restoring ?? Future<void>.value();
 
   /// The current token, waiting for the startup load if needed.
   Future<String?> currentToken() async {
-    await ready;
+    await ready();
     return switch (state) {
       SignedIn(:final token) => token,
       _ => null,
@@ -96,8 +96,20 @@ class Session extends _$Session {
 }
 
 /// Bridges the session to go_router's `refreshListenable`.
-final class SessionListenable extends ChangeNotifier {
-  void notify() => notifyListeners();
+/// A plain [Listenable] rather than a `ChangeNotifier`, which Riverpod does not
+/// support as a provider value.
+final class SessionListenable implements Listenable {
+  final _ticks = ValueNotifier<int>(0);
+
+  void notify() => _ticks.value++;
+
+  void dispose() => _ticks.dispose();
+
+  @override
+  void addListener(VoidCallback listener) => _ticks.addListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) => _ticks.removeListener(listener);
 }
 
 @Riverpod(keepAlive: true)

@@ -19,7 +19,7 @@ void main() {
     final container = _container(memorySessionStore(token: 'tok'));
 
     expect(container.read(sessionProvider), isA<SessionLoading>());
-    await container.read(sessionProvider.notifier).ready;
+    await container.read(sessionProvider.notifier).ready();
 
     final state = container.read(sessionProvider);
     expect(state, isA<SignedIn>());
@@ -28,7 +28,7 @@ void main() {
 
   test('no stored token means signed out', () async {
     final container = _container(memorySessionStore());
-    await container.read(sessionProvider.notifier).ready;
+    await container.read(sessionProvider.notifier).ready();
     expect(container.read(sessionProvider), isA<SignedOut>());
   });
 
@@ -36,7 +36,7 @@ void main() {
     final store = MockSessionStore();
     when(store.read).thenThrow(Exception('keystore'));
     final container = _container(store);
-    await container.read(sessionProvider.notifier).ready;
+    await container.read(sessionProvider.notifier).ready();
     expect(container.read(sessionProvider), isA<SignedOut>());
   });
 
@@ -44,7 +44,7 @@ void main() {
     final store = memorySessionStore();
     final container = _container(store);
     final session = container.read(sessionProvider.notifier);
-    await session.ready;
+    await session.ready();
 
     await session.signIn('abc');
     expect(await session.currentToken(), 'abc');
@@ -70,7 +70,7 @@ void main() {
     var notified = 0;
     listenable.addListener(() => notified++);
 
-    await container.read(sessionProvider.notifier).ready;
+    await container.read(sessionProvider.notifier).ready();
     expect(notified, 1);
     await container.read(sessionProvider.notifier).signOut();
     expect(notified, 2);

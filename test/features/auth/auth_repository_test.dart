@@ -37,7 +37,7 @@ Future<_Setup> _setup({String? token}) async {
   );
   addTearDown(container.dispose);
   container.read(dioProvider).httpClientAdapter = adapter;
-  await container.read(sessionProvider.notifier).ready;
+  await container.read(sessionProvider.notifier).ready();
   return _Setup(container, adapter, store);
 }
 

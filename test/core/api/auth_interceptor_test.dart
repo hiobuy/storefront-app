@@ -23,7 +23,7 @@ Future<ProviderContainer> _container({
   );
   addTearDown(container.dispose);
   container.read(dioProvider).httpClientAdapter = adapter;
-  await container.read(sessionProvider.notifier).ready;
+  await container.read(sessionProvider.notifier).ready();
   return container;
 }
 
