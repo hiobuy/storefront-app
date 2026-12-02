@@ -71,8 +71,6 @@ storeFile=/absolute/path/to/upload.jks
 
 Create the keystore once with `keytool -genkeypair -keystore upload.jks -storetype PKCS12 -alias upload -keyalg RSA -keysize 2048 -validity 10000` and keep it (and its password) outside the repo and backed up: Google Play only accepts updates signed with the same upload key. Without `key.properties`, release builds are signed with the debug key, which is fine for local testing but cannot be published. Never commit keystores, `key.properties` or passwords.
 
-`swift tool/store_screenshots/compose.swift <captures dir> <output dir>` turns iPhone 17 Pro simulator captures (named as in the script's `shots` list) into framed App Store images in the 6.3" and 6.9" sizes.
-
 ## Local API over plain http
 
 Only debug builds may talk http, and only to local addresses:
