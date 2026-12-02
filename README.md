@@ -32,9 +32,8 @@ Prices, freight quotes and payments are always calculated by your server; the ap
 
 You need a Mac (for iOS; Windows or Linux works for Android only) with:
 
-1. [Git](https://git-scm.com/)
-2. [FVM](https://fvm.app/documentation/getting-started/installation) — installs the exact Flutter version this project uses, so you do not have to install Flutter yourself.
-3. [Xcode](https://developer.apple.com/xcode/) for the iPhone simulator, and/or [Android Studio](https://developer.android.com/studio) for the Android emulator.
+1. [FVM](https://fvm.app/documentation/getting-started/installation) — installs the exact Flutter version this project uses, so you do not have to install Flutter yourself.
+2. [Xcode](https://developer.apple.com/xcode/) for the iPhone simulator, and/or [Android Studio](https://developer.android.com/studio) for the Android emulator.
 
 Then, in a terminal:
 

@@ -32,9 +32,8 @@
 
 需要一台 Mac（开发 iOS 必须用 Mac；只做 Android 的话 Windows / Linux 也可以），并安装：
 
-1. [Git](https://git-scm.com/)
-2. [FVM](https://fvm.app/documentation/getting-started/installation)：自动安装本项目指定版本的 Flutter，不需要你自己装 Flutter。
-3. [Xcode](https://developer.apple.com/xcode/)（iPhone 模拟器）和 / 或 [Android Studio](https://developer.android.com/studio)（Android 模拟器）。
+1. [FVM](https://fvm.app/documentation/getting-started/installation)：自动安装本项目指定版本的 Flutter，不需要你自己装 Flutter。
+2. [Xcode](https://developer.apple.com/xcode/)（iPhone 模拟器）和 / 或 [Android Studio](https://developer.android.com/studio)（Android 模拟器）。
 
 然后在终端里执行：
 
