@@ -1,6 +1,6 @@
 # Project Collaboration Guide
 
-This repo is the Hiobuy customer app: a Flutter, shopping-first iOS / Android client of the HioBuy Store public/customer API. The API, website and admin console live in the separate website repo (`open-source-store`, expected next to this one as `../open-source-store`). Plan: `docs/plan.md`; setup and details: `README.md`.
+This repo is the Hiobuy customer app: a Flutter, shopping-first iOS / Android client of the HioBuy Store public/customer API. The API, website and admin console live in the separate website repo (`open-source-store`, expected next to this one as `../open-source-store`). Overview: `README.md`; technical details: `docs/development.md`.
 
 ## Rules
 
