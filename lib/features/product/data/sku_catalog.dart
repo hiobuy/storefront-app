@@ -21,8 +21,6 @@ class SkuGroup {
   final int id;
   final String name;
   final List<SkuOption> options;
-
-  bool get hasImages => options.any((o) => o.image?.trim().isNotEmpty ?? false);
 }
 
 /// A purchasable SKU: which option it takes in each group.

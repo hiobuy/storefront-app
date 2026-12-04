@@ -188,7 +188,7 @@ class _ImageSlide extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: ColoredBox(
-          color: AppColors.surface,
+          color: AppColors.background,
           child: Hero(
             tag: productImageHeroTag(index),
             child: AppNetworkImage(url: url, fit: BoxFit.contain),
@@ -249,7 +249,7 @@ class _Thumb extends StatelessWidget {
                       child: svgIcon(playSmallSvg, size: 11.w),
                     ),
                   )
-                : AppNetworkImage(url: url),
+                : AppNetworkImage(url: url, fit: BoxFit.contain),
           ),
         ),
       ),

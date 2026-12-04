@@ -18,7 +18,14 @@ class SearchRepository {
   final Api _api;
 
   /// `POST /api/products/search` (public), with channel-supported refinements.
-  Future<ProductSearchPage> searchKeyword(SearchQuery query, int page) async {
+  /// Dewu (POIZON) pages after the first send the previous [cursor] as
+  /// `start_id`; the server then ignores [page].
+  Future<ProductSearchPage> searchKeyword(
+    SearchQuery query,
+    int page, {
+    String? cursor,
+  }) async {
+    final poizon = query.channel == SearchChannel.poizon;
     final refinements = query.refinements;
     final sort = refinements.sort.apiToken;
     final shipping = refinements.shipWithinHours;
@@ -40,27 +47,34 @@ class SearchRepository {
           productAttrs: refinements.productAttrs,
           page: page,
           pageSize: SearchQuery.pageSize,
+          startId: poizon && page > 1 ? cursor : null,
           language: query.language,
         ),
       ),
     );
     final data = response.data;
+    final items = [
+      for (final item in data.items)
+        SearchProduct(
+          id: item.id,
+          channel: item.channel,
+          title: localizedText(item.title, query.language),
+          sourceUrl: item.sourceUrl,
+          imageUrl: item.images.isEmpty ? null : item.images.first,
+          priceCnyCents: item.price.unitPriceCents,
+        ),
+    ];
+    if (poizon) {
+      return ProductSearchPage.fromCursor(
+        items: items,
+        nextCursor: data.nextCursor,
+      );
+    }
     return ProductSearchPage.fromResponse(
-      items: [
-        for (final item in data.items)
-          SearchProduct(
-            id: item.id,
-            channel: item.channel,
-            title: localizedText(item.title, query.language),
-            sourceUrl: item.sourceUrl,
-            imageUrl: item.images.isEmpty ? null : item.images.first,
-            priceCnyCents: item.price.unitPriceCents,
-          ),
-      ],
+      items: items,
       page: data.page,
       pageSize: data.pageSize,
       total: data.total,
-      maxResults: query.channel == SearchChannel.poizon ? 1000 : null,
     );
   }
 
@@ -110,13 +124,18 @@ class SearchRepository {
   /// One page for [query]: image search when it has an image, else keyword.
   /// A query with neither keyword nor image is empty without a request, as
   /// on the website.
-  Future<ProductSearchPage> search(SearchQuery query, int page) async {
+  /// [cursor] is the previous page's [ProductSearchPage.nextCursor].
+  Future<ProductSearchPage> search(
+    SearchQuery query,
+    int page, {
+    String? cursor,
+  }) async {
     if (query.isEmpty) {
       return const ProductSearchPage(items: [], hasMore: false);
     }
     return query.isImage
         ? searchImage(query, page)
-        : searchKeyword(query, page);
+        : searchKeyword(query, page, cursor: cursor);
   }
 
   /// `POST /api/uploads/images` with `temporary=true`: the id to search with.

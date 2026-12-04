@@ -48,9 +48,20 @@ class ProductCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Contain on white: non-square photos (Dewu) are not cropped.
             AspectRatio(
               aspectRatio: 1,
-              child: AppNetworkImage(url: imageUrl, radius: 14),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: AppNetworkImage(
+                  url: imageUrl,
+                  radius: 14,
+                  fit: BoxFit.contain,
+                ),
+              ),
             ),
             SizedBox(height: 8.w),
             Text.rich(

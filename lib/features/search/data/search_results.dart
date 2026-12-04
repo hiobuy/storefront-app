@@ -19,6 +19,9 @@ class SearchResults extends _$SearchResults {
   /// Bumped by [refresh]; answers of older requests are dropped.
   int _generation = 0;
 
+  /// The last page's Dewu (POIZON) cursor, sent with the next page.
+  String? _cursor;
+
   @override
   PagingState<int, SearchProduct> build(SearchQuery query) =>
       PagingState<int, SearchProduct>();
@@ -34,8 +37,9 @@ class SearchResults extends _$SearchResults {
     try {
       final result = await ref
           .read(searchRepositoryProvider)
-          .search(query, page);
+          .search(query, page, cursor: page > 1 ? _cursor : null);
       if (!ref.mounted || generation != _generation) return;
+      _cursor = result.nextCursor;
       final now = state;
       state = now.copyWith(
         pages: [...now.pages, result.items],
@@ -63,6 +67,7 @@ class SearchResults extends _$SearchResults {
     try {
       final result = await ref.read(searchRepositoryProvider).search(query, 1);
       if (!ref.mounted || generation != _generation) return;
+      _cursor = result.nextCursor;
       state = PagingState<int, SearchProduct>(
         pages: [result.items],
         keys: const [1],

@@ -10,10 +10,7 @@ import 'product_icons.dart';
 import 'product_round_button.dart';
 
 const double _toolbarHeight = 44;
-const _lightStatusBarIcons = SystemUiOverlayStyle(
-  statusBarBrightness: Brightness.dark,
-  statusBarIconBrightness: Brightness.light,
-);
+// Dark icons throughout: product photos are mostly on white.
 const _darkStatusBarIcons = SystemUiOverlayStyle(
   statusBarBrightness: Brightness.light,
   statusBarIconBrightness: Brightness.dark,
@@ -72,7 +69,7 @@ class _ProductScrollViewState extends State<ProductScrollView> {
               final showBar = progress >= 0.5;
 
               return AnnotatedRegion<SystemUiOverlayStyle>(
-                value: showBar ? _darkStatusBarIcons : _lightStatusBarIcons,
+                value: _darkStatusBarIcons,
                 child: Stack(
                   children: [
                     _FadingActions(

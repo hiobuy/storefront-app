@@ -19,6 +19,7 @@ import 'package:jiyun_app_client/features/product/data/product_repository.dart';
 import 'package:jiyun_app_client/features/product/product_page.dart';
 import 'package:jiyun_app_client/features/product/share_sheet.dart';
 import 'package:jiyun_app_client/features/product/sku_sheet.dart';
+import 'package:jiyun_app_client/shared/widgets/app_network_image.dart';
 import 'package:jiyun_app_client/features/product/widgets/image_preview.dart';
 import 'package:jiyun_app_client/features/product/widgets/product_bottom_bar.dart';
 import 'package:jiyun_app_client/features/product/widgets/product_gallery.dart';
@@ -310,9 +311,10 @@ void main() {
       expect(titleHeader, findsNothing);
       expect(find.semantics.byLabel('Back'), findsOne);
       expect(find.semantics.byLabel('Share'), findsOne);
+      // Dark status icons over the (mostly white) photo, too.
       expect(
         SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.light,
+        Brightness.dark,
       );
 
       controller.jumpTo(fadeDistance * 0.25);
@@ -352,66 +354,6 @@ void main() {
       await _settle(tester);
       expect(find.byType(ProductPage), findsNothing);
       expect(router.canPop(), isFalse);
-    });
-
-    testWidgets('leaving the floating actions restores dark status icons', (
-      tester,
-    ) async {
-      tester.view.padding = const FakeViewPadding(top: 47);
-      final c = await _open(
-        tester,
-        FakeProductRepository(),
-        route: '/',
-        useProductionApp: true,
-      );
-      final router = c.f.container.read(routerProvider);
-      unawaited(router.push<void>('/product/1688/764086668614'));
-      await _settle(tester);
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.light,
-      );
-
-      await tester.tap(_semantic('Back'));
-      await _settle(tester);
-      expect(find.byType(ProductPage), findsNothing);
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.dark,
-      );
-    });
-
-    testWidgets('a page pushed over the product uses dark status icons', (
-      tester,
-    ) async {
-      tester.view.padding = const FakeViewPadding(top: 47);
-      final c = await _open(
-        tester,
-        FakeProductRepository(),
-        useProductionApp: true,
-      );
-      final router = c.f.container.read(routerProvider);
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.light,
-      );
-
-      const agreement = AgreementRoute(slug: 'registration-agreement');
-      unawaited(router.push<void>(agreement.location));
-      await _settle(tester);
-      expect(find.byType(AgreementPage), findsOneWidget);
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.dark,
-      );
-
-      router.pop();
-      await _settle(tester);
-      expect(find.byType(ProductPage), findsOneWidget);
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.light,
-      );
     });
 
     testWidgets('swiping reaches the video, which plays muted, then pauses', (
@@ -678,6 +620,19 @@ void main() {
       expect(find.byType(SkuSheet), findsOneWidget);
       expect(find.text('Color'), findsOneWidget);
       expect(find.text('Size'), findsOneWidget);
+      // Picture options still show their names (pictures are often shared).
+      for (final color in ['Sunset', 'Black']) {
+        final name = find.descendant(
+          of: find.byType(SkuSheet),
+          matching: find.text(color),
+        );
+        expect(name, findsOneWidget);
+        final chip = find.ancestor(of: name, matching: find.byType(Row)).first;
+        expect(
+          find.descendant(of: chip, matching: find.byType(AppNetworkImage)),
+          findsOneWidget,
+        );
+      }
       expect(find.text('Inventory(120)'), findsOneWidget);
       expect(find.text('Minimum order quantity : 2'), findsOneWidget);
       expect(find.text('\$12.46'), findsWidgets);

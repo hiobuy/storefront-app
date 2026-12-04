@@ -118,10 +118,18 @@ class ShareSheet extends ConsumerWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(
+                Container(
                   width: 64.w,
                   height: 64.w,
-                  child: AppNetworkImage(url: share.imageUrl, radius: 10),
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: AppNetworkImage(
+                    url: share.imageUrl,
+                    radius: 10,
+                    fit: BoxFit.contain,
+                  ),
                 ),
                 SizedBox(width: 12.w),
                 Expanded(

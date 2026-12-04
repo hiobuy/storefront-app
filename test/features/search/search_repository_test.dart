@@ -40,8 +40,15 @@ Map<String, Object?> _page(
   List<Map<String, Object?>> items, {
   int page = 1,
   num? total,
+  String? nextCursor,
 }) => {
-  'data': {'items': items, 'page': page, 'pageSize': 20, 'total': total},
+  'data': {
+    'items': items,
+    'page': page,
+    'pageSize': 20,
+    'total': total,
+    'nextCursor': ?nextCursor,
+  },
   'requestId': 'req_1',
 };
 
@@ -135,7 +142,7 @@ void main() {
 
   group('keyword search', () {
     test(
-      'Poizon sends only keyword params and stops at 1000 results',
+      'Poizon sends only keyword params and follows the cursor after page 1',
       () async {
         const query = SearchQuery(
           keyword: 'sneakers',
@@ -148,27 +155,36 @@ void main() {
           ),
           language: 'en',
         );
-        for (final page in [49, 50]) {
-          adapter.enqueue(
-            FakeReply.json(
-              _page(
-                [_item('dw123', channel: 'poizon')],
-                page: page,
-                total: 2000,
-              ),
+        final base = {
+          'channel': 'poizon',
+          'keyword': 'sneakers',
+          'page_size': 20,
+          'language': 'en',
+        };
+        adapter.enqueue(
+          FakeReply.json(
+            _page(
+              [_item('dw1', channel: 'poizon')],
+              total: 21,
+              nextCursor: 'c1',
             ),
-          );
-          final result = await repository.search(query, page);
-          expect(result.items.single.channel, 'poizon');
-          expect(result.hasMore, page == 49);
-          expect(sentBody(), {
-            'channel': 'poizon',
-            'keyword': 'sneakers',
-            'page': page,
-            'page_size': 20,
-            'language': 'en',
-          });
-        }
+          ),
+        );
+        final first = await repository.search(query, 1, cursor: 'stale');
+        expect(first.items.single.channel, 'poizon');
+        expect(first.hasMore, isTrue);
+        expect(first.nextCursor, 'c1');
+        expect(sentBody(), {...base, 'page': 1});
+
+        adapter.enqueue(
+          FakeReply.json(
+            _page([_item('dw2', channel: 'poizon')], page: 51, total: 21),
+          ),
+        );
+        final last = await repository.search(query, 51, cursor: 'c1');
+        expect(last.hasMore, isFalse);
+        expect(last.nextCursor, isNull);
+        expect(sentBody(), {...base, 'page': 51, 'start_id': 'c1'});
       },
     );
 

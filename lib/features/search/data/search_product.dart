@@ -60,24 +60,41 @@ class SearchProduct {
 }
 
 /// One page of results; [hasMore] checks the page and marketplace limits,
-/// then the reported total or whether the page was full.
+/// then the reported total or whether the page was full. Dewu (POIZON)
+/// pages after the first follow [nextCursor] instead of page numbers.
 class ProductSearchPage {
-  const ProductSearchPage({required this.items, required this.hasMore});
+  const ProductSearchPage({
+    required this.items,
+    required this.hasMore,
+    this.nextCursor,
+  });
 
   final List<SearchProduct> items;
   final bool hasMore;
+
+  /// Dewu (POIZON) only: sent as `start_id` for the next page; null when
+  /// there is no next page.
+  final String? nextCursor;
+
+  /// A Dewu (POIZON) page: more only while the server returns a cursor.
+  static ProductSearchPage fromCursor({
+    required List<SearchProduct> items,
+    required String? nextCursor,
+  }) => ProductSearchPage(
+    items: items,
+    hasMore: items.isNotEmpty && nextCursor != null,
+    nextCursor: nextCursor,
+  );
 
   static ProductSearchPage fromResponse({
     required List<SearchProduct> items,
     required int page,
     required int pageSize,
     required num? total,
-    int? maxResults,
   }) => ProductSearchPage(
     items: items,
     hasMore:
         page < 400 &&
-        (maxResults == null || page * pageSize < maxResults) &&
         items.isNotEmpty &&
         (total == null ? items.length >= pageSize : page * pageSize < total),
   );

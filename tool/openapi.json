@@ -13502,7 +13502,7 @@
       "post": {
         "operationId": "searchPurchaseProducts",
         "summary": "搜索代购商品",
-        "description": "支持 HioBuy sort/sort_field/sort_order、价格区间（人民币元）、发货时效，以及 1688 标签、体验评分、类目、商品池和销量区间筛选；平台支持范围见请求字段说明。得物（poizon）仅支持关键词及页码分页（最多 1000 条），不支持排序、价格区间或 1688 专用筛选。保持 standard 响应，不开放上游原始数据。无需登录查询真实商品。按 Cloudflare 客户端 IP 限制每分钟 20 次（Worker isolate 范围，并非全局限流）；浏览器跨域仍需配置客户端白名单。items[].price 返回商品参考售价，unitPriceCents 和 promotionPriceCents 单位为人民币分，缺失或未配置定价时为 null。采购成本不公开，最终金额以订单预览为准。查询受 HioBuy 配额约束。相同完整条件复用服务端搜索缓存，默认 5 分钟，后台可配置或关闭；缓存命中仍受本站限流，商品价格以订单预览为准。",
+        "description": "支持 HioBuy sort/sort_field/sort_order、价格区间（人民币元）、发货时效，以及 1688 标签、体验评分、类目、商品池和销量区间筛选；平台支持范围见请求字段说明。得物（poizon）仅支持关键词搜索：第 1 页按页码，第 2 页起把上一页返回的 nextCursor 作为 start_id 传入（不受 1000 条限制，nextCursor 为 null 表示没有下一页；注意上游游标结果按商品顺序扫描，相关度低于第 1 页），不支持排序、价格区间或 1688 专用筛选。保持 standard 响应，不开放上游原始数据。无需登录查询真实商品。按 Cloudflare 客户端 IP 限制每分钟 20 次（Worker isolate 范围，并非全局限流）；浏览器跨域仍需配置客户端白名单。items[].price 返回商品参考售价，unitPriceCents 和 promotionPriceCents 单位为人民币分，缺失或未配置定价时为 null。采购成本不公开，最终金额以订单预览为准。查询受 HioBuy 配额约束。相同完整条件复用服务端搜索缓存，默认 5 分钟，后台可配置或关闭；缓存命中仍受本站限流，商品价格以订单预览为准。",
         "tags": [
           "代购商品"
         ],
@@ -13643,6 +13643,12 @@
                         "total": {
                           "type": [
                             "number",
+                            "null"
+                          ]
+                        },
+                        "nextCursor": {
+                          "type": [
+                            "string",
                             "null"
                           ]
                         }
@@ -13805,6 +13811,12 @@
                     "default": "en",
                     "type": "string",
                     "maxLength": 20
+                  },
+                  "start_id": {
+                    "description": "得物游标分页：第 2 页起传上一页返回的 nextCursor，传入后上游忽略 page；仅得物支持。",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
                   },
                   "user_id": {
                     "description": "微店搜索用户 ID；省略时使用上游授权账号 openid。",

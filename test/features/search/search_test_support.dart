@@ -64,15 +64,26 @@ class FakeSearchRepository implements SearchRepository {
   /// Forget the answer so the next request for it waits again.
   void forget(SearchQuery q, int page) => _waiting.remove(_key(q, page));
 
+  /// The cursor sent with each request, in order.
+  final cursors = <String?>[];
+
   @override
-  Future<ProductSearchPage> search(SearchQuery query, int page) {
+  Future<ProductSearchPage> search(
+    SearchQuery query,
+    int page, {
+    String? cursor,
+  }) {
     requests.add((query: query, page: page));
+    cursors.add(cursor);
     return _slot(query, page).future;
   }
 
   @override
-  Future<ProductSearchPage> searchKeyword(SearchQuery query, int page) =>
-      search(query, page);
+  Future<ProductSearchPage> searchKeyword(
+    SearchQuery query,
+    int page, {
+    String? cursor,
+  }) => search(query, page, cursor: cursor);
 
   @override
   Future<ProductSearchPage> searchImage(SearchQuery query, int page) =>

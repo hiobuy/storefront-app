@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 import 'package:jiyun_app_client/core/api/api_failure.dart';
+import 'package:jiyun_app_client/features/search/data/search_product.dart';
 import 'package:jiyun_app_client/features/search/data/search_query.dart';
 import 'package:jiyun_app_client/features/search/data/search_repository.dart';
 import 'package:jiyun_app_client/features/search/data/search_results.dart';
@@ -51,6 +52,23 @@ void main() {
     // Nothing left to ask for.
     await notifier().fetchNextPage();
     expect(repository.requests.map((r) => r.page), [1, 2]);
+  });
+
+  test('sends the previous page cursor with the next page', () async {
+    repository
+      ..complete(
+        _query,
+        1,
+        ProductSearchPage(
+          items: fakePage(0, 20).items,
+          hasMore: true,
+          nextCursor: 'c1',
+        ),
+      )
+      ..complete(_query, 2, fakePage(20, 20));
+    await notifier().fetchNextPage();
+    await notifier().fetchNextPage();
+    expect(repository.cursors, [null, 'c1']);
   });
 
   test('a page in flight is not requested twice', () async {

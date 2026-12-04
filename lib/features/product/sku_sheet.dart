@@ -237,13 +237,12 @@ class _SkuSheetState extends ConsumerState<SkuSheet>
                     _GroupTitle(group.name),
                     SizedBox(height: 10.w),
                     Wrap(
-                      spacing: (group.hasImages ? 12 : 10).w,
-                      runSpacing: (group.hasImages ? 12 : 10).w,
+                      spacing: 10.w,
+                      runSpacing: 10.w,
                       children: [
                         for (final option in group.options)
                           _OptionChip(
                             option: option,
-                            imageChip: group.hasImages,
                             selected: selection.options[group.id] == option.id,
                             disabled: selection.catalog.isDisabled(
                               selection.options,
@@ -428,7 +427,11 @@ class _Header extends StatelessWidget {
                 child: SizedBox(
                   width: 64.w,
                   height: 64.w,
-                  child: AppNetworkImage(url: image, radius: 8),
+                  child: AppNetworkImage(
+                    url: image,
+                    radius: 8,
+                    fit: BoxFit.contain,
+                  ),
                 ),
               ),
             ),
@@ -491,17 +494,18 @@ class _GroupTitle extends StatelessWidget {
   );
 }
 
+/// One option: its name, with a small picture on the start side when the
+/// option has one (as on the website). The name is always shown: options
+/// often share one picture (every Dewu size, for example).
 class _OptionChip extends StatelessWidget {
   const _OptionChip({
     required this.option,
-    required this.imageChip,
     required this.selected,
     required this.disabled,
     required this.onTap,
   });
 
   final SkuOption option;
-  final bool imageChip;
   final bool selected;
   final bool disabled;
   final VoidCallback onTap;
@@ -509,6 +513,8 @@ class _OptionChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = AppColors.primary;
+    final image = option.image?.trim() ?? '';
+    final hasImage = image.isNotEmpty;
     return Semantics(
       button: true,
       selected: selected,
@@ -519,41 +525,55 @@ class _OptionChip extends StatelessWidget {
         onTap: disabled ? null : onTap,
         child: Opacity(
           opacity: disabled ? 0.4 : 1,
-          child: imageChip
-              ? Container(
-                  width: 56.w,
-                  height: 56.w,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: selected ? primary : Colors.transparent,
-                      width: 1.5,
+          child: Container(
+            constraints: BoxConstraints(minWidth: 64.w, minHeight: 36),
+            padding: EdgeInsetsDirectional.only(
+              start: (hasImage ? 4 : 12).w,
+              end: 12.w,
+              top: hasImage ? 4 : 0,
+              bottom: hasImage ? 4 : 0,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              color: selected ? const Color(0xFFFFF5F4) : Colors.white,
+              border: Border.all(color: selected ? primary : _chipBorder),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (hasImage) ...[
+                  Container(
+                    width: 32.w,
+                    height: 32.w,
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: AppNetworkImage(
+                      url: image,
+                      radius: 4,
+                      fit: BoxFit.contain,
                     ),
                   ),
-                  child: AppNetworkImage(url: option.image, radius: 8.5),
-                )
-              : Container(
-                  constraints: BoxConstraints(minWidth: 64.w, minHeight: 36),
-                  padding: EdgeInsets.symmetric(horizontal: 12.w),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
-                    color: selected ? const Color(0xFFFFF5F4) : Colors.white,
-                    border: Border.all(color: selected ? primary : _chipBorder),
-                  ),
-                  child: Center(
-                    widthFactor: 1,
-                    heightFactor: 1,
-                    child: Text(
-                      option.name,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.w600,
-                        color: selected ? primary : AppColors.inkSoft,
-                      ),
+                  SizedBox(width: 8.w),
+                ],
+                Flexible(
+                  child: Text(
+                    option.name,
+                    textAlign: hasImage ? TextAlign.start : TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w600,
+                      color: selected ? primary : AppColors.inkSoft,
                     ),
                   ),
                 ),
+              ],
+            ),
+          ),
         ),
       ),
     );

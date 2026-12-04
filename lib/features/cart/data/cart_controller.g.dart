@@ -39,7 +39,7 @@ final class CartControllerProvider
   CartController create() => CartController();
 }
 
-String _$cartControllerHash() => r'e18ce8231caae076ec0e36f9908b08bf15514b21';
+String _$cartControllerHash() => r'17c2372ffe755976751aff6d48ea5941938a329e';
 
 /// Cart state of the Cart tab (`GET /api/cart`) and its writes. Every write
 /// refreshes the cart badge.
