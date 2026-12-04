@@ -124,7 +124,10 @@ class CartShopCard extends StatelessWidget {
               SizedBox(width: 8.w),
               Expanded(
                 child: Text(
-                  shop.name ?? 'Unknown Shop'.tr(),
+                  shop.name ??
+                      (shop.lines.first.channel == 'poizon'
+                          ? 'Dewu (POIZON)'.tr()
+                          : 'Unknown Shop'.tr()),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -259,7 +262,10 @@ class _CartLineRow extends StatelessWidget {
                     quantity: quantity,
                     enabled: canEdit,
                     onMinus: quantity <= 1 ? null : () => onStep(quantity - 1),
-                    onPlus: () => onStep(quantity + 1),
+                    onPlus:
+                        line.channel == 'poizon' && quantity >= line.maxQuantity
+                        ? null
+                        : () => onStep(quantity + 1),
                     onTapNumber: () => onEditQuantity(quantity),
                   ),
                 ],
@@ -286,7 +292,7 @@ class _QuantityStepper extends StatelessWidget {
   final int quantity;
   final bool enabled;
   final VoidCallback? onMinus;
-  final VoidCallback onPlus;
+  final VoidCallback? onPlus;
   final VoidCallback onTapNumber;
 
   @override

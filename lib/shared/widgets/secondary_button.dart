@@ -11,12 +11,16 @@ class SecondaryButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.size = AppButtonSize.dialog,
+    this.weight,
     this.expand = true,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final AppButtonSize size;
+
+  /// Label weight; defaults to the weight of [size].
+  final FontWeight? weight;
   final bool expand;
 
   @override
@@ -53,7 +57,7 @@ class SecondaryButton extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 14.sp,
-                  fontWeight: size.weight,
+                  fontWeight: weight ?? size.weight,
                   color: AppColors.ink,
                 ),
               ),

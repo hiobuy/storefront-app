@@ -1,4 +1,5 @@
 import '../../search/data/search_product.dart' show localizedText;
+import '../../shop/data/shop_query.dart' show shopChannelBrowsable;
 
 /// One SKU of a product (`variants[]` in `POST /api/products/detail`).
 class ProductVariant {
@@ -160,7 +161,7 @@ class ProductDetail {
 
   /// Only 1688 and Weidian shops can be opened (the website's
   /// `procurementShopBrowsable`).
-  bool get shopBrowsable => channel == '1688' || channel == 'weidian';
+  bool get shopBrowsable => shopChannelBrowsable(channel);
 
   /// Whether the shop row opens the Shop page: a browsable platform with a
   /// shop id (the website also falls back to an external shop URL, which the

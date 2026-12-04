@@ -17,9 +17,11 @@ class SearchRepository {
 
   final Api _api;
 
-  /// `POST /api/products/search` (public). Sort, price and filter values are
-  /// not sent: the website's search does not send them either.
+  /// `POST /api/products/search` (public), with channel-supported refinements.
   Future<ProductSearchPage> searchKeyword(SearchQuery query, int page) async {
+    final refinements = query.refinements;
+    final sort = refinements.sort.apiToken;
+    final shipping = refinements.shipWithinHours;
     final response = await guardApi(
       () => _api.products.searchPurchaseProducts(
         body: SearchPurchaseProductsRequest(
@@ -27,6 +29,15 @@ class SearchRepository {
             query.channel.apiValue,
           ),
           keyword: query.keyword.trim(),
+          sort: sort == null
+              ? null
+              : SearchPurchaseProductsRequestSort.fromJson(sort),
+          priceStart: num.tryParse(refinements.priceStart),
+          priceEnd: num.tryParse(refinements.priceEnd),
+          shipWithinHours: shipping == null
+              ? null
+              : SearchPurchaseProductsRequestShipWithinHours.fromJson(shipping),
+          productAttrs: refinements.productAttrs,
           page: page,
           pageSize: SearchQuery.pageSize,
           language: query.language,
@@ -49,12 +60,15 @@ class SearchRepository {
       page: data.page,
       pageSize: data.pageSize,
       total: data.total,
+      maxResults: query.channel == SearchChannel.poizon ? 1000 : null,
     );
   }
 
   /// `POST /api/products/search-by-image` (needs a session). [SearchQuery.img]
   /// is an upload id, or an https URL sent as `image_url`.
   Future<ProductSearchPage> searchImage(SearchQuery query, int page) async {
+    final refinements = query.refinements;
+    final sort = refinements.sort.apiToken;
     final response = await guardApi(
       () => _api.products.searchProductsByImage(
         body: SearchProductsByImageRequest(
@@ -63,6 +77,11 @@ class SearchRepository {
           ),
           imageUrl: query.imageIsUrl ? query.img : null,
           uploadId: query.imageIsUrl ? null : query.img,
+          sort: sort == null
+              ? null
+              : SearchProductsByImageRequestSort.fromJson(sort),
+          priceStart: num.tryParse(refinements.priceStart),
+          priceEnd: num.tryParse(refinements.priceEnd),
           page: page,
           pageSize: SearchQuery.pageSize,
           language: query.language,

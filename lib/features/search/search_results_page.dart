@@ -24,12 +24,17 @@ import 'widgets/search_source_tabs.dart';
 import 'widgets/search_states.dart';
 
 /// Search results (canvas Search / SearchImage): "Searching … here's what we
-/// found", the 1688 / Taobao / Weidian tabs and a two-column grid with
-/// skeleton, pull to refresh and infinite scroll. Image results also have the
-/// sort row and the Filter sheet. The header bar is display-only and opens the
-/// Search page.
+/// found", marketplace tabs and a two-column grid with
+/// skeleton, pull to refresh and infinite scroll. Supported marketplaces have
+/// a sort row and Filter sheet. The header opens the Search editor.
 class SearchResultsPage extends ConsumerStatefulWidget {
-  const SearchResultsPage({super.key, this.keyword, this.img, this.category});
+  const SearchResultsPage({
+    super.key,
+    this.keyword,
+    this.img,
+    this.category,
+    this.platform,
+  });
 
   /// Search term; for a category entry, the API's search keyword for it.
   final String? keyword;
@@ -40,15 +45,35 @@ class SearchResultsPage extends ConsumerStatefulWidget {
   /// Name of the category the keyword came from, shown instead of it.
   final String? category;
 
+  final String? platform;
+
   @override
   ConsumerState<SearchResultsPage> createState() => _SearchResultsPageState();
 }
 
 class _SearchResultsPageState extends ConsumerState<SearchResultsPage> {
-  SearchChannel _channel = SearchChannel.alibaba1688;
+  late SearchChannel _channel = _routeChannel;
   SearchRefinements _refinements = SearchRefinements.none;
 
   bool get _isImage => (widget.img ?? '').isNotEmpty;
+
+  SearchChannel get _routeChannel => _isImage && widget.platform == 'poizon'
+      ? SearchChannel.alibaba1688
+      : SearchChannel.fromPlatform(widget.platform);
+
+  @override
+  void didUpdateWidget(SearchResultsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final searchChanged =
+        widget.keyword != oldWidget.keyword || widget.img != oldWidget.img;
+    if (widget.platform != null &&
+        (widget.platform != oldWidget.platform ||
+            widget.platform == 'poizon' && searchChanged)) {
+      _channel = _routeChannel;
+    } else if (_isImage && _channel == SearchChannel.poizon) {
+      _channel = SearchChannel.alibaba1688;
+    }
+  }
 
   /// The term shown in the bar and the "Searching" line.
   String get _shownTerm {
@@ -60,7 +85,7 @@ class _SearchResultsPageState extends ConsumerState<SearchResultsPage> {
     keyword: widget.keyword ?? '',
     img: widget.img ?? '',
     channel: _channel,
-    refinements: _isImage ? _refinements : SearchRefinements.none,
+    refinements: _refinements,
     language: ref.read(contentLocaleProvider),
   );
 
@@ -72,9 +97,27 @@ class _SearchResultsPageState extends ConsumerState<SearchResultsPage> {
     }
   }
 
-  Future<void> _openFilter() async {
-    final next = await showSearchFilterSheet(context, _refinements);
-    if (next != null && mounted) setState(() => _refinements = next);
+  void _setRefinements(SearchRefinements next) {
+    if (mounted && next != _refinements) setState(() => _refinements = next);
+  }
+
+  Future<void> _openFilter(SearchQuery query) => showSearchFilterSheet(
+    context,
+    current: _refinements,
+    showKeywordFilters: query.channel.supportsKeywordFilters(
+      isImage: query.isImage,
+    ),
+    onChanged: _setRefinements,
+  );
+
+  Future<void> _updateQuery(Future<SearchResultsRoute?> result) async {
+    final next = await result;
+    if (!mounted || next == null) return;
+    SearchResultsRoute(
+      keyword: next.keyword,
+      img: next.img,
+      platform: widget.platform,
+    ).replace(context);
   }
 
   void _openProduct(String channel, String id) =>
@@ -97,24 +140,34 @@ class _SearchResultsPageState extends ConsumerState<SearchResultsPage> {
             pill: SearchDisplayPill(
               text: _isImage ? '' : term,
               placeholder: 'Product Name'.tr(),
-              onEdit: () =>
-                  SearchRoute(q: _isImage || term.isEmpty ? null : term)
-                      .push<void>(context),
-              onCamera: () => const SearchImageRoute().push<void>(context),
+              onEdit: () => unawaited(
+                _updateQuery(
+                  SearchRoute(
+                    q: _isImage || term.isEmpty ? null : term,
+                    $extra: true,
+                  ).push<SearchResultsRoute>(context),
+                ),
+              ),
+              onCamera: () => unawaited(
+                _updateQuery(
+                  const SearchImageRoute($extra: true)
+                      .push<SearchResultsRoute>(context),
+                ),
+              ),
             ),
           ),
           _Searching(term: term, img: widget.img),
           SearchSourceTabs(
-            selected: _channel,
+            selected: query.channel,
+            imageSearch: query.isImage,
             onSelect: (channel) => setState(() => _channel = channel),
           ),
-          if (_isImage)
+          if (query.channel.supportsPriceRefinements)
             SearchSortBar(
-              refinements: _refinements,
-              onSort: (sort) => setState(
-                () => _refinements = _refinements.copyWith(sort: sort),
-              ),
-              onFilter: _openFilter,
+              refinements: query.refinements,
+              onSort: (sort) =>
+                  _setRefinements(_refinements.copyWith(sort: sort)),
+              onFilter: () => unawaited(_openFilter(query)),
             ),
           Expanded(
             child: PagedGridView<SearchProduct>(
@@ -132,11 +185,13 @@ class _SearchResultsPageState extends ConsumerState<SearchResultsPage> {
                 imageUrl: product.imageUrl,
                 priceCnyCents: product.priceCnyCents,
                 platform: product.channel.isEmpty
-                    ? _channel.apiValue
+                    ? query.channel.apiValue
                     : product.channel,
                 rate: rate,
                 onTap: () => _openProduct(
-                  product.channel.isEmpty ? _channel.apiValue : product.channel,
+                  product.channel.isEmpty
+                      ? query.channel.apiValue
+                      : product.channel,
                   product.id,
                 ),
               ),

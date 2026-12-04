@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jiyun_app_client/core/api/dio_provider.dart';
+import 'package:jiyun_app_client/core/ui/external_actions.dart';
 import 'package:jiyun_app_client/features/me/data/me_summary.dart';
 import 'package:jiyun_app_client/features/payment/data/purchase_payment_repository.dart';
 
@@ -200,6 +201,7 @@ class OrdersFixture {
     this.awaitingPayment = 2,
     this.after = 0,
     this.token = 'stored',
+    this.openedUrls,
     FakePaymentRepository? payments,
   }) : payments = payments ?? FakePaymentRepository();
 
@@ -208,6 +210,7 @@ class OrdersFixture {
   final int awaitingPayment;
   final int after;
   final String? token;
+  final List<Uri>? openedUrls;
   int countReads = 0;
   late HomeFixture app;
 
@@ -227,6 +230,11 @@ class OrdersFixture {
     app = HomeFixture(
       token: token,
       extraOverrides: [
+        if (openedUrls case final urls?)
+          externalUrlOpenerProvider.overrideWithValue((url) async {
+            urls.add(url);
+            return true;
+          }),
         purchasePaymentRepositoryProvider.overrideWithValue(payments),
         meWalletProvider.overrideWith(
           (ref) async => const MeWallet(balanceMinor: 25840, currency: 'USD'),

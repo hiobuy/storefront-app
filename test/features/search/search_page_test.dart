@@ -60,19 +60,19 @@ void main() {
     expect(find.text('Search'), findsOneWidget);
   });
 
-  testWidgets('no history: the how-to card with the three platforms', (
+  testWidgets('no history: the how-to card shows all four platforms', (
     tester,
   ) async {
     await _open(tester);
     expect(find.text('Search history'), findsNothing);
     expect(
-      find.textContaining('paste a product link from Taobao, 1688 or Weidian'),
+      find.textContaining('use a photo for Taobao, 1688 and Weidian'),
       findsOneWidget,
     );
     final logos = tester
         .widgetList<PlatformLogo>(find.byType(PlatformLogo))
         .map((l) => l.platform);
-    expect(logos, ['taobao', '1688', 'weidian']);
+    expect(logos, ['taobao', '1688', 'weidian', 'poizon']);
   });
 
   testWidgets('the clear button shows with text and empties the input', (
@@ -161,12 +161,24 @@ void main() {
     expect(page.id, link);
   });
 
+  testWidgets(
+    'a scheme-less Poizon short link opens the Poizon product route',
+    (tester) async {
+      await _open(tester, productFakes: true);
+      await tester.enterText(_input, 'dw4.co/x?token=abc');
+      await tester.tap(find.text('Search'));
+      await tester.pumpAndSettle();
+      final page = tester.widget<ProductPage>(find.byType(ProductPage));
+      expect((page.channel, page.id), ('poizon', 'https://dw4.co/x?token=abc'));
+    },
+  );
+
   testWidgets('history chips: newest first, tap searches again', (
     tester,
   ) async {
     final f = await _open(tester, history: ['hoodie', 'tote bag', 'earbuds']);
     expect(find.text('Search history'), findsOneWidget);
-    expect(find.textContaining('paste a product link'), findsNothing);
+    expect(find.textContaining('Search four marketplaces'), findsNothing);
     final terms = ['hoodie', 'tote bag', 'earbuds'];
     final reading = [...terms]
       ..sort((a, b) {
@@ -224,7 +236,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('hoodie'), findsNothing);
     expect(find.text('Search history'), findsNothing);
-    expect(find.textContaining('paste a product link'), findsOneWidget);
+    expect(find.textContaining('Search four marketplaces'), findsOneWidget);
     expect(_history(f), isEmpty);
     semantics.dispose();
   });

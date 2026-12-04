@@ -241,13 +241,7 @@ class _ItemRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final variant = item.variantLabel;
-    void open() => openOrderItem(
-      context,
-      ref,
-      platform: order.platform,
-      item: item,
-      useProductId: false,
-    );
+    final open = orderItemOpener(context, order: order, item: item);
     return Padding(
       padding: EdgeInsets.only(bottom: last ? 0 : 12.w),
       child: DecoratedBox(

@@ -82,6 +82,35 @@ void main() {
     expect(snapshot.shops.single.lines.single.quantity, 1);
   });
 
+  test(
+    'only standard Poizon lines are capped at five, subject to stock',
+    () async {
+      final repo = FakeCartRepository([
+        standardGroup(
+          [standardEntry('p1', channel: 'poizon')],
+          channel: 'poizon',
+          key: 'poizon:p1',
+        ),
+        standardGroup(
+          [standardEntry('p2', channel: 'poizon', stock: 3)],
+          channel: 'poizon',
+          key: 'poizon:p2',
+        ),
+        manualGroup([manualEntry('m1', platform: 'poizon')]),
+      ]);
+      final container = await _container(repo);
+      final controller = container.read(cartControllerProvider.notifier);
+      expect(await controller.setQuantity('p1', 9999), 5);
+      expect(await controller.setQuantity('p2', 9999), 3);
+      expect(await controller.setQuantity('m1', 9999), 999);
+      expect(repo.calls, [
+        'patch p1 q=5 v=1',
+        'patch p2 q=3 v=1',
+        'put m1 q=999 v=3',
+      ]);
+    },
+  );
+
   group('remove', () {
     test(
       'deleting some lines of a manual entry updates it, all deletes it',

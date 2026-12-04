@@ -180,7 +180,7 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
         return FavoriteShopCard(
           title: favoriteShopLabel(item),
           platform: item.channel,
-          onOpen: channel != null && channel != 'taobao'
+          onOpen: channel != null && shopChannelBrowsable(channel)
               ? () => ShopRoute(
                   platform: channel,
                   shopId: key.shopId,

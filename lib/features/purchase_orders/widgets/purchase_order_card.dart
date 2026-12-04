@@ -207,13 +207,7 @@ class _OrderLine extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final variant = item.variantLabel;
     return InkWell(
-      onTap: () => openOrderItem(
-        context,
-        ref,
-        platform: order.platform,
-        item: item,
-        useProductId: true,
-      ),
+      onTap: orderItemOpener(context, order: order, item: item),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 12.w,

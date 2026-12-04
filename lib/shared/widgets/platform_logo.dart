@@ -21,7 +21,7 @@ class PlatformLogo extends StatelessWidget {
     this.radius = 5,
   });
 
-  /// `taobao`, `weidian`, `1688` (any case) or anything else / null.
+  /// Marketplace channel (any case), or null for the generic store icon.
   final String? platform;
   final double size;
 
@@ -32,6 +32,7 @@ class PlatformLogo extends StatelessWidget {
     'taobao': 'assets/platforms/taobao.png',
     'weidian': 'assets/platforms/weidian.png',
     '1688': 'assets/platforms/1688.png',
+    'poizon': 'assets/platforms/poizon.png',
   };
 
   @override

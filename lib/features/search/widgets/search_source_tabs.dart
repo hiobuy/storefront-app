@@ -1,42 +1,55 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/scale.dart';
 import '../data/search_query.dart';
 
-/// 1688 / Taobao / Weidian tabs (canvas: 46 high, 20px icons, 3px red
-/// underline on the selected one).
+/// Marketplace tabs with a scrollable keyword row at narrow widths.
 class SearchSourceTabs extends StatelessWidget {
   const SearchSourceTabs({
     super.key,
     required this.selected,
     required this.onSelect,
+    this.imageSearch = false,
   });
 
   final SearchChannel selected;
   final ValueChanged<SearchChannel> onSelect;
+  final bool imageSearch;
 
   static String _icon(SearchChannel channel, bool active) =>
       'assets/platforms/tab_${channel.apiValue}${active ? '_active' : ''}.png';
 
   @override
   Widget build(BuildContext context) {
+    final tabs = [
+      for (final channel in SearchChannel.values)
+        if (!imageSearch || channel != SearchChannel.poizon)
+          _Tab(
+            channel: channel,
+            active: channel == selected,
+            onTap: () => onSelect(channel),
+          ),
+    ];
     return Container(
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: AppColors.ruleSubtle)),
       ),
-      child: Row(
-        children: [
-          for (final channel in SearchChannel.values)
-            Expanded(
-              child: _Tab(
-                channel: channel,
-                active: channel == selected,
-                onTap: () => onSelect(channel),
+      child: imageSearch
+          ? Row(children: [for (final tab in tabs) Expanded(child: tab)])
+          : LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: tabs,
+                  ),
+                ),
               ),
             ),
-        ],
-      ),
     );
   }
 }
@@ -54,10 +67,13 @@ class _Tab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final label = channel == SearchChannel.poizon
+        ? 'Dewu (POIZON)'.tr()
+        : channel.label;
     return Semantics(
       button: true,
       selected: active,
-      label: channel.label,
+      label: label,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -82,7 +98,7 @@ class _Tab extends StatelessWidget {
                       SizedBox(width: 6.w),
                       Flexible(
                         child: Text(
-                          channel.label,
+                          label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

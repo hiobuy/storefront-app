@@ -13,6 +13,7 @@ import 'package:jiyun_app_client/features/search/search_image_page.dart';
 import 'package:jiyun_app_client/features/search/search_results_page.dart';
 import 'package:jiyun_app_client/shared/widgets/category_image.dart';
 import 'package:jiyun_app_client/shared/widgets/error_state.dart';
+import 'package:jiyun_app_client/shared/widgets/platform_logo.dart';
 import 'package:jiyun_app_client/shared/widgets/skeleton_box.dart';
 import 'package:jiyun_app_client/shared/widgets/country_flag_icon.dart';
 
@@ -49,6 +50,12 @@ void main() {
       expect(find.text('Enter product name/link'), findsOneWidget);
       expect(find.text('Search'), findsOneWidget);
       expect(find.text('Shop from'), findsOneWidget);
+      expect(
+        tester
+            .widgetList<PlatformLogo>(find.byType(PlatformLogo))
+            .map((logo) => logo.platform),
+        ['taobao', '1688', 'weidian', 'poizon'],
+      );
     },
   );
 
@@ -84,6 +91,12 @@ void main() {
     }
     expect(
       find.text('Quality check on arrival, with inspection photos'),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Shop 1688, Taobao, Weidian and Dewu (POIZON) in one place. DIY orders supported.',
+      ),
       findsOneWidget,
     );
   });

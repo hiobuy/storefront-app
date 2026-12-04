@@ -246,23 +246,26 @@ class PurchasePaymentResultRoute extends GoRouteData
 /// input (the results screens open it with the term being searched).
 @TypedGoRoute<SearchRoute>(path: '/search')
 class SearchRoute extends GoRouteData with $SearchRoute {
-  const SearchRoute({this.q});
+  const SearchRoute({this.q, this.$extra});
 
   final String? q;
+  final bool? $extra;
 
   @override
   Widget build(BuildContext context, GoRouterState state) =>
-      SearchPage(initialText: q);
+      SearchPage(initialText: q, returnQuery: $extra == true);
 }
 
 /// Camera icon on the search bars: image search.
 @TypedGoRoute<SearchImageRoute>(path: '/search/image')
 class SearchImageRoute extends GoRouteData with $SearchImageRoute {
-  const SearchImageRoute();
+  const SearchImageRoute({this.$extra});
+
+  final bool? $extra;
 
   @override
   Widget build(BuildContext context, GoRouterState state) =>
-      const SearchImagePage();
+      SearchImagePage(returnQuery: $extra == true);
 }
 
 /// Product search results: by [keyword] (with [category], the category name
@@ -270,15 +273,25 @@ class SearchImageRoute extends GoRouteData with $SearchImageRoute {
 /// ([img]), as the website's `/search?keyword=` and `/search?img=`.
 @TypedGoRoute<SearchResultsRoute>(path: '/search/results')
 class SearchResultsRoute extends GoRouteData with $SearchResultsRoute {
-  const SearchResultsRoute({this.keyword, this.img, this.category});
+  const SearchResultsRoute({
+    this.keyword,
+    this.img,
+    this.category,
+    this.platform,
+  });
 
   final String? keyword;
   final String? img;
   final String? category;
+  final String? platform;
 
   @override
-  Widget build(BuildContext context, GoRouterState state) =>
-      SearchResultsPage(keyword: keyword, img: img, category: category);
+  Widget build(BuildContext context, GoRouterState state) => SearchResultsPage(
+    keyword: keyword,
+    img: img,
+    category: category,
+    platform: platform,
+  );
 }
 
 /// Product detail, as the website's `/product/<channel>/<id>`. [id] is a

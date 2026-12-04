@@ -1,17 +1,16 @@
 // Product-link detection for the Search box, ported from the website
 // (`src/lib/utils.ts`: parseGoodsExternalUrl, isExternalGoods,
 // parserExternalGoodsLink, getExternalGoodsProductPathPlatform) so a pasted
-// Taobao / Tmall / 1688 / Weidian link behaves the same in the app.
+// marketplace link behaves the same in the app.
 
 /// A product recognised in a pasted link.
 class ExternalGoods {
   const ExternalGoods({required this.channel, required this.itemId});
 
-  /// `1688`, `taobao` or `weidian`.
+  /// The recognized marketplace channel.
   final String channel;
 
-  /// Marketplace item id. Empty for a Weidian link without a readable id (the
-  /// website hands those to the API to resolve).
+  /// Marketplace item id. Empty for a recognized link the API must resolve.
   final String itemId;
 
   @override
@@ -72,6 +71,17 @@ ExternalGoods? parseGoodsExternalUrl(String detailUrl) {
   if (host.startsWith('www.')) host = host.substring(4);
   final path = uri.path;
 
+  const poizonHosts = ['poizon.com', 'poizonresell.com', 'dewu.com', 'dw4.co'];
+  if (poizonHosts.any(
+    (domain) => host == domain || host.endsWith('.$domain'),
+  )) {
+    final id = _query(uri, 'dwSpuId');
+    return ExternalGoods(
+      channel: 'poizon',
+      itemId: id != null && _idPattern.hasMatch(id) ? id : '',
+    );
+  }
+
   // 1688: /offer/764086668614.html or ?offerId=
   if (host.contains('1688.com')) {
     final match = _offerPath.firstMatch(path);
@@ -131,7 +141,9 @@ bool isExternalGoods(String text) {
   if (_shortLink.hasMatch(raw)) return true;
   final embedded = extractFirstHttpUrl(raw);
   if (embedded != null && parseGoodsExternalUrl(embedded) != null) return true;
-  return _hasHttpScheme.hasMatch(raw) && parseGoodsExternalUrl(raw) != null;
+  final parsed = parseGoodsExternalUrl(raw);
+  return parsed != null &&
+      (_hasHttpScheme.hasMatch(raw) || parsed.channel == 'poizon');
 }
 
 /// The link to open from copied text: its first http(s) URL, else the text
@@ -141,7 +153,8 @@ String parserExternalGoodsLink(String text) {
   if (raw.isEmpty) return '';
   final embedded = extractFirstHttpUrl(raw);
   if (embedded != null) return embedded;
-  return _hasHttpScheme.hasMatch(raw) ? raw : '';
+  if (_hasHttpScheme.hasMatch(raw)) return raw;
+  return parseGoodsExternalUrl(raw)?.channel == 'poizon' ? 'https://$raw' : '';
 }
 
 /// Channel for a link that cannot be read (short links): by domain, else
@@ -187,9 +200,8 @@ final class ProductLinkSearch extends SearchIntent {
   final String itemId;
 }
 
-/// A link the app cannot read an id from (short links, Weidian without an
-/// id): `/product/<channel>/<link>`, resolved by the product page through the
-/// API like the website.
+/// A link the app cannot read an id from: `/product/<channel>/<link>`,
+/// resolved by the product page through the API like the website.
 final class ShortProductLinkSearch extends SearchIntent {
   const ShortProductLinkSearch({required this.channel, required this.link});
   final String channel;

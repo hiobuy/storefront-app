@@ -1,31 +1,39 @@
 import 'package:flutter/foundation.dart';
 
-/// Marketplace tab: 1688 (the website's default), Taobao, Weidian.
+/// Marketplace tab, in display order.
 enum SearchChannel {
   alibaba1688('1688', '1688'),
   taobao('taobao', 'Taobao'),
-  weidian('weidian', 'Weidian');
+  weidian('weidian', 'Weidian'),
+  poizon('poizon', 'Dewu (POIZON)');
 
   const SearchChannel(this.apiValue, this.label);
 
   /// `channel` value of the product APIs.
   final String apiValue;
 
-  /// Brand name; not translated.
+  /// Brand name (the Poizon label is localized in the tab).
   final String label;
+
+  bool get supportsPriceRefinements => this == alibaba1688 || this == taobao;
+
+  bool supportsKeywordFilters({required bool isImage}) =>
+      this == alibaba1688 && !isImage;
+
+  static SearchChannel fromPlatform(String? platform) =>
+      values.where((channel) => channel.apiValue == platform).firstOrNull ??
+      alibaba1688;
 }
 
-/// Price ordering of image-search results. `apiToken` is the website's sort
-/// value: Low to High `_bid2`, High to low `bid2`, comprehensive
-/// `best_match`.
+/// Price ordering for supported keyword and image searches.
 enum SearchSort {
-  bestMatch('best_match'),
-  priceAsc('_bid2'),
-  priceDesc('bid2');
+  bestMatch(null),
+  priceAsc('PRICE_ASC'),
+  priceDesc('PRICE_DESC');
 
   const SearchSort(this.apiToken);
 
-  final String apiToken;
+  final String? apiToken;
 
   /// The Price button of the sort row: first tap Low to High, then High to
   /// low, then back (website `sort === '_bid2' ? 'bid2' : '_bid2'`).
@@ -42,34 +50,45 @@ class SearchFilterOption {
   final String value;
 }
 
-/// A titled group of options in the Filter sheet.
-class SearchFilterGroup {
-  const SearchFilterGroup(this.title, this.options);
-
-  final String title;
-  final List<SearchFilterOption> options;
-}
-
-/// The website's filter groups (`marketplace-product-search.tsx`).
-const searchFilterGroups = [
-  SearchFilterGroup('Service Guarantee', [
-    SearchFilterOption('Ships Today', 'shipInToday'),
-    SearchFilterOption('Curated', 'isQqyx'),
-    SearchFilterOption('Selection 1688', '1688Selection'),
-    SearchFilterOption('Ships in 24 hrs', 'shipIn24Hours'),
-    SearchFilterOption('Ships in 48 hrs', 'shipIn48Hours'),
-    SearchFilterOption('7-Day No Reason Return', 'noReason7DReturn'),
-  ]),
-  SearchFilterGroup('Service Quality', [
-    SearchFilterOption('Certified Factory', 'certifiedFactory'),
-  ]),
+/// The website's supported chips, in display order.
+const searchFilterOptions = [
+  SearchFilterOption('Ships Today', 'shipInToday'),
+  SearchFilterOption('Curated', 'isQqyx'),
+  SearchFilterOption('Selection 1688', '1688Selection'),
+  SearchFilterOption('Ships in 24 hrs', 'shipIn24Hours'),
+  SearchFilterOption('Ships in 48 hrs', 'shipIn48Hours'),
 ];
 
-/// Sort, price range and filter values chosen on the image-search results.
-///
-/// The website keeps these in the query and refetches when they change, but
-/// `POST /api/products/search-by-image` has no such fields (strict schema),
-/// so like the website they are not sent (see `SearchRepository`).
+const _shippingHours = {
+  'shipInToday': 0,
+  'shipIn24Hours': 24,
+  'shipIn48Hours': 48,
+};
+const _productAttributes = {'isQqyx', '1688Selection'};
+final _prefixedNumber = RegExp(r'^0([box])([0-9a-f]+)$', caseSensitive: false);
+
+/// Mirrors the website's Number-based parser for selling prices in CNY.
+num? parseSearchPrice(String input) {
+  final text = input.trim();
+  if (text.isEmpty) return null;
+  final prefixed = _prefixedNumber.firstMatch(text);
+  final double? value;
+  if (prefixed == null) {
+    value = double.tryParse(text);
+  } else {
+    final radix = switch (prefixed.group(1)!.toLowerCase()) {
+      'b' => 2,
+      'o' => 8,
+      _ => 16,
+    };
+    value = BigInt.tryParse(prefixed.group(2)!, radix: radix)?.toDouble();
+  }
+  if (value == null || !value.isFinite || value < 0) return null;
+  if (value >= 999999) return 999999;
+  return value == value.toInt() ? value.toInt() : value;
+}
+
+/// Sort, price range and chips remembered while editing a search.
 @immutable
 class SearchRefinements {
   const SearchRefinements({
@@ -81,22 +100,66 @@ class SearchRefinements {
 
   final SearchSort sort;
 
-  /// Raw text of the price inputs (CNY yuan), trimmed.
+  /// Applied bounds in CNY yuan, displayed as text when the sheet reopens.
   final String priceStart;
   final String priceEnd;
   final Set<String> filters;
 
   static const none = SearchRefinements();
 
-  /// The badge on the Filter button: selected filter values only (price and
-  /// sort are not counted, as on the website).
+  /// The Filter badge counts the applicable chips.
   int get filterCount => filters.length;
 
-  bool get isDefault =>
-      sort == SearchSort.bestMatch &&
-      priceStart.isEmpty &&
-      priceEnd.isEmpty &&
-      filters.isEmpty;
+  int? get shipWithinHours => _shippingHours[_shippingFilter];
+
+  String? get productAttrs {
+    final attrs = filters.where(_productAttributes.contains);
+    return attrs.isEmpty ? null : attrs.join(',');
+  }
+
+  String? get _shippingFilter =>
+      filters.where(_shippingHours.containsKey).firstOrNull;
+
+  SearchRefinements toggleFilter(String value) {
+    final next = {...filters};
+    if (!next.remove(value)) {
+      if (_shippingHours.containsKey(value)) {
+        next.removeWhere(_shippingHours.containsKey);
+      }
+      next.add(value);
+    }
+    return copyWith(filters: next);
+  }
+
+  SearchRefinements withPriceInputs(String min, String max) {
+    var start = parseSearchPrice(min);
+    var end = parseSearchPrice(max);
+    // The website treats zero as unset for the maximum. Image search also
+    // requires a positive maximum on the wire.
+    if (end == 0) end = null;
+    if (start != null && end != null && start > end) {
+      (start, end) = (end, start);
+    }
+    return copyWith(
+      priceStart: start?.toString() ?? '',
+      priceEnd: end?.toString() ?? '',
+    );
+  }
+
+  SearchRefinements forSearch(SearchChannel channel, {required bool isImage}) {
+    if (!channel.supportsPriceRefinements) return none;
+    final shipping = _shippingFilter;
+    return withPriceInputs(priceStart, priceEnd).copyWith(
+      filters: Set.unmodifiable(
+        channel.supportsKeywordFilters(isImage: isImage)
+            ? filters.where(
+                (value) =>
+                    value == shipping || _productAttributes.contains(value),
+              )
+            : const <String>[],
+      ),
+    );
+  }
 
   SearchRefinements copyWith({
     SearchSort? sort,
@@ -131,15 +194,21 @@ class SearchQuery {
   const SearchQuery({
     this.keyword = '',
     this.img = '',
-    this.channel = SearchChannel.alibaba1688,
-    this.refinements = SearchRefinements.none,
+    SearchChannel channel = SearchChannel.alibaba1688,
+    this._refinements = SearchRefinements.none,
     required this.language,
-  });
+  }) : channel = img != '' && channel == SearchChannel.poizon
+           ? SearchChannel.alibaba1688
+           : channel;
 
   final String keyword;
   final String img;
   final SearchChannel channel;
-  final SearchRefinements refinements;
+  final SearchRefinements _refinements;
+
+  /// Only requestable values participate in caching, paging and the badge.
+  SearchRefinements get refinements =>
+      _refinements.forSearch(channel, isImage: isImage);
 
   /// Content language tag (`en`, `zh-CN`, ...), for translated titles.
   final String language;
@@ -162,19 +231,22 @@ class SearchQuery {
     keyword: keyword,
     img: img,
     channel: channel ?? this.channel,
-    refinements: refinements ?? this.refinements,
+    refinements: refinements ?? _refinements,
     language: language,
   );
 
   @override
   bool operator ==(Object other) =>
       other is SearchQuery &&
-      other.keyword == keyword &&
+      other._requestKeyword == _requestKeyword &&
       other.img == img &&
       other.channel == channel &&
       other.refinements == refinements &&
       other.language == language;
 
   @override
-  int get hashCode => Object.hash(keyword, img, channel, refinements, language);
+  int get hashCode =>
+      Object.hash(_requestKeyword, img, channel, refinements, language);
+
+  String get _requestKeyword => isImage ? '' : keyword.trim();
 }

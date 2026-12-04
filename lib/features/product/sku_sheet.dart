@@ -366,6 +366,18 @@ class _SkuSheetState extends ConsumerState<SkuSheet>
                     ),
                   ),
                   SizedBox(height: 12.w),
+                  if (product.channel == 'poizon' &&
+                      widget.action == SkuAction.buyNow) ...[
+                    Text(
+                      'Dewu (POIZON) orders allow one SKU and up to 5 units'
+                          .tr(),
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        color: AppColors.subtle,
+                      ),
+                    ),
+                    SizedBox(height: 8.w),
+                  ],
                   _ConfirmButton(
                     label: widget.action == SkuAction.buyNow
                         ? 'Buy Now'.tr()

@@ -1,4 +1,7 @@
-const productChannels = ['1688', 'taobao', 'weidian'];
+const productChannels = ['1688', 'taobao', 'weidian', 'poizon'];
+
+/// The website's per-SKU quantity cap for standard purchases.
+int purchaseMaxQuantity(String? channel) => channel == 'poizon' ? 5 : 999;
 
 /// What a product route asks the API for: the website's
 /// `resolveProductRequest` + `getServerProduct` (`src/lib/product-request.ts`,
@@ -35,7 +38,7 @@ final class ProductRequest {
     );
   }
 
-  /// `1688`, `taobao`, `weidian`; empty when the route's channel is unknown.
+  /// Marketplace channel; empty when the route's channel is unknown.
   final String channel;
 
   /// Item id, or the pasted link.

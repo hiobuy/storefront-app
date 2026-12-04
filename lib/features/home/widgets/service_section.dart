@@ -16,7 +16,7 @@ class ServiceSection extends StatelessWidget {
       (
         icon: 'assets/home/s1.svg',
         title: 'Professional Purchasing'.tr(),
-        text: 'One-stop shopping on 1688, Taobao and Weidian; DIY orders supported'
+        text: 'Shop 1688, Taobao, Weidian and Dewu (POIZON) in one place DIY orders supported'
             .tr(),
       ),
       (

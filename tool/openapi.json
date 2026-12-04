@@ -4674,6 +4674,18 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "all",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ],
+              "description": "可选。传 1 且 status=received 时一次返回全部已入库包裹，忽略 page 与 pageSize；其他 status 返回 400。"
+            }
           }
         ],
         "responses": {
@@ -13490,7 +13502,7 @@
       "post": {
         "operationId": "searchPurchaseProducts",
         "summary": "搜索代购商品",
-        "description": "支持 HioBuy sort/sort_field/sort_order、价格区间（人民币元）、发货时效，以及 1688 标签、体验评分、类目、商品池和销量区间筛选；平台支持范围见请求字段说明。保持 standard 响应，不开放上游原始数据。无需登录查询真实商品。按 Cloudflare 客户端 IP 限制每分钟 20 次（Worker isolate 范围，并非全局限流）；浏览器跨域仍需配置客户端白名单。items[].price 返回商品参考售价，unitPriceCents 和 promotionPriceCents 单位为人民币分，缺失或未配置定价时为 null。采购成本不公开，最终金额以订单预览为准。查询受 HioBuy 配额约束。相同完整条件复用服务端搜索缓存，默认 5 分钟，后台可配置或关闭；缓存命中仍受本站限流，商品价格以订单预览为准。",
+        "description": "支持 HioBuy sort/sort_field/sort_order、价格区间（人民币元）、发货时效，以及 1688 标签、体验评分、类目、商品池和销量区间筛选；平台支持范围见请求字段说明。得物（poizon）仅支持关键词及页码分页（最多 1000 条），不支持排序、价格区间或 1688 专用筛选。保持 standard 响应，不开放上游原始数据。无需登录查询真实商品。按 Cloudflare 客户端 IP 限制每分钟 20 次（Worker isolate 范围，并非全局限流）；浏览器跨域仍需配置客户端白名单。items[].price 返回商品参考售价，unitPriceCents 和 promotionPriceCents 单位为人民币分，缺失或未配置定价时为 null。采购成本不公开，最终金额以订单预览为准。查询受 HioBuy 配额约束。相同完整条件复用服务端搜索缓存，默认 5 分钟，后台可配置或关闭；缓存命中仍受本站限流，商品价格以订单预览为准。",
         "tags": [
           "代购商品"
         ],
@@ -13768,7 +13780,8 @@
                     "enum": [
                       "1688",
                       "taobao",
-                      "weidian"
+                      "weidian",
+                      "poizon"
                     ]
                   },
                   "keyword": {
@@ -13835,12 +13848,12 @@
                     ]
                   },
                   "price_start": {
-                    "description": "最低价格，人民币元，允许小数；不是分。",
+                    "description": "最低参考售价（含加价），人民币元，允许小数；不是分。服务端换算为进价后查询。",
                     "type": "number",
                     "minimum": 0
                   },
                   "price_end": {
-                    "description": "最高价格，人民币元，允许小数；不是分。",
+                    "description": "最高参考售价（含加价），人民币元，允许小数；不是分。服务端换算为进价后查询。",
                     "type": "number",
                     "minimum": 0
                   },
@@ -14417,7 +14430,8 @@
                     "enum": [
                       "1688",
                       "taobao",
-                      "weidian"
+                      "weidian",
+                      "poizon"
                     ]
                   },
                   "id": {
@@ -14446,7 +14460,7 @@
       "post": {
         "operationId": "parsePurchaseProduct",
         "summary": "解析商品链接",
-        "description": "返回与商品详情相同的 attributes 商品级属性、description（上游原始 HTML）、shop、videos 以及 CNY 展示单价、SKU 价格及阶梯价；所有金额单位为分且应用本站商品加价。缺价返回 null，实际结算以预览为准。",
+        "description": "支持 poizon.com、poizonresell.com、dewu.com、dw4.co 的得物商品链接。返回与商品详情相同的 attributes 商品级属性、description（上游原始 HTML）、shop、videos 以及 CNY 展示单价、SKU 价格及阶梯价；所有金额单位为分且应用本站商品加价。缺价返回 null，实际结算以预览为准。",
         "tags": [
           "代购商品"
         ],
@@ -14934,7 +14948,7 @@
       "post": {
         "operationId": "previewPurchaseOrder",
         "summary": "预览代购订单与客户售价",
-        "description": "每次仅支持同平台同卖家；SKU 使用商品详情返回的 skuId，作为 spec_id 传入。仓库收货地址由服务端读取，价格来自 HioBuy 校验后的预览及本站定价。可选 couponCode 使用本站已启用优惠券，按客户结算币种的商品+服务费+国内运费总额检查门槛及折扣；百分比表示减免比例，不是折后支付比例。返回 discountCents 和优惠后 totalCents，referencePrice 同步提供 CNY 参考优惠金额。预览不占名额，创建时重新校验。报价有效 8 分钟，不创建远端订单或扣款。",
+        "description": "每次仅支持同平台同卖家；得物（poizon）每单仅 1 个 SKU，数量 1–5。SKU 使用商品详情返回的 skuId，作为 spec_id 传入。仓库收货地址由服务端读取，价格来自 HioBuy 校验后的预览及本站定价。可选 couponCode 使用本站已启用优惠券，按客户结算币种的商品+服务费+国内运费总额检查门槛及折扣；百分比表示减免比例，不是折后支付比例。返回 discountCents 和优惠后 totalCents，referencePrice 同步提供 CNY 参考优惠金额。预览不占名额，创建时重新校验。报价有效 8 分钟，不创建远端订单或扣款。",
         "tags": [
           "代购订单"
         ],
@@ -15198,7 +15212,8 @@
                     "enum": [
                       "1688",
                       "taobao",
-                      "weidian"
+                      "weidian",
+                      "poizon"
                     ]
                   },
                   "lines": {
@@ -21385,7 +21400,7 @@
       "get": {
         "operationId": "getCart",
         "summary": "统一获取普通与手工购物车",
-        "description": "不分页，旧 page/pageSize 参数忽略。groups 统一返回全部店铺分组，不再返回 manualItems。type=standard/manual 用于区分条目身份；两类可一起提交统一预览和下单。普通组按平台+shop.id 聚合；手工填单只有店名，不能当作可靠店铺 ID，每份填单独立成组，shop.id=null、shop.name 为填单店名，items 保留完整 form 和版本。两类数据均来自 cart_items。total=standardTotal+manualTotal，totalQuantity 包含全部手工件数。standardSubtotalCents 为普通商品合计；有手工填单时整车 subtotalCents=null、priceComplete=false，手工金额以下单账单为准。按平台+店铺 ID 分组，店铺未知时每条单独分组，不按店名合并。普通条目按 SKU 计数，手工条目按完整填单计数；件数汇总全部商品。商品展示单价取 SKU 原始 CNY 价格并应用当前商品加价，单位为 CNY 分；小计=单价×数量，不含服务费、国内或国际运费，不采用促销及阶梯价。旧快照会尝试从 HioBuy 补齐（最多 4 个商品并发，每用户每分钟最多补齐 20 个商品，限流为 Worker isolate 范围）；失败或价格/定价缺失时金额返回 null，priceComplete=false，相应店铺及整车小计也为 null。快照非实时库存，snapshotAt 为价格采集时间。只返回加价后展示金额，不泄露成本或定价规则；实际结算必须使用 POST /api/cart/preview。分组和组内按最新条目更新时间顺序。",
+        "description": "不分页，旧 page/pageSize 参数忽略。groups 统一返回全部店铺分组，不再返回 manualItems。type=standard/manual 用于区分条目身份；两类可一起提交统一预览和下单。得物普通商品每条独立成组；其他普通组按平台+shop.id 聚合；手工填单只有店名，不能当作可靠店铺 ID，每份填单独立成组，shop.id=null、shop.name 为填单店名，items 保留完整 form 和版本。两类数据均来自 cart_items。total=standardTotal+manualTotal，totalQuantity 包含全部手工件数。standardSubtotalCents 为普通商品合计；有手工填单时整车 subtotalCents=null、priceComplete=false，手工金额以下单账单为准。按平台+店铺 ID 分组，店铺未知时每条单独分组，不按店名合并。普通条目按 SKU 计数，手工条目按完整填单计数；件数汇总全部商品。商品展示单价取 SKU 原始 CNY 价格并应用当前商品加价，单位为 CNY 分；小计=单价×数量，不含服务费、国内或国际运费，不采用促销及阶梯价。旧快照会尝试从 HioBuy 补齐（最多 4 个商品并发，每用户每分钟最多补齐 20 个商品，限流为 Worker isolate 范围）；失败或价格/定价缺失时金额返回 null，priceComplete=false，相应店铺及整车小计也为 null。快照非实时库存，snapshotAt 为价格采集时间。只返回加价后展示金额，不泄露成本或定价规则；实际结算必须使用 POST /api/cart/preview。分组和组内按最新条目更新时间顺序。",
         "tags": [
           "购物车"
         ],
@@ -22061,7 +22076,7 @@
       "post": {
         "operationId": "addCartItem",
         "summary": "加入购物车",
-        "description": "服务端查询真实商品并验证 SKU 与库存。同客户、平台、商品、SKU 唯一；重复加入返回已有项，不累加或覆盖数量。修改数量使用 PATCH。",
+        "description": "服务端查询真实商品并验证 SKU 与库存；得物普通商品每 SKU 最多 5 件。同客户、平台、商品、SKU 唯一；重复加入返回已有项，不累加或覆盖数量。修改数量使用 PATCH。",
         "tags": [
           "购物车"
         ],
@@ -22396,7 +22411,8 @@
                     "enum": [
                       "1688",
                       "taobao",
-                      "weidian"
+                      "weidian",
+                      "poizon"
                     ]
                   },
                   "productId": {
@@ -22432,7 +22448,7 @@
       "patch": {
         "operationId": "updateCartItem",
         "summary": "修改数量并刷新商品信息",
-        "description": "传入绝对 quantity 和当前 version；并发修改或重试过期版本返回 409，重新查询后确认数量。",
+        "description": "传入绝对 quantity 和当前 version；得物普通商品每 SKU 最多 5 件；并发修改或重试过期版本返回 409，重新查询后确认数量。",
         "tags": [
           "购物车"
         ],
@@ -22949,7 +22965,7 @@
       "post": {
         "operationId": "previewCart",
         "summary": "混合购物车拆单报价",
-        "description": "一次选择 1–50 条，items 使用 id/type/version；type 可为 standard/manual，省略按 standard 兼容。普通商品按最新平台+店铺 ID 拆组，店铺未知时仅同商品合并；手工每份完整填单独立成组，不按同名店铺误合并。普通子单同店最多 50 SKU；手工每份填单仍最多 20 行商品。各子单分别计算国内运费、服务费、折扣，返回 groups[].quote 和汇总金额；currency 为结算币种，referencePrice 为 CNY 参考，手工 estimated=true。couponCode 对每笔普通子单分别校验门槛和计算折扣，每单占用一次；手工不使用优惠券，纯手工传优惠码报错。预览不占券、不锁车、不下单；任一子组失败不返回可提交预览。报价有效 8 分钟。注意顶层 id 现在是统一 previewId，必须传给 POST /api/cart/checkout，不再作为 POST /api/purchase-orders 的 quoteId。",
+        "description": "一次选择 1–50 条，items 使用 id/type/version；type 可为 standard/manual，省略按 standard 兼容。得物普通商品每条拆成独立的单 SKU 订单；其他普通商品按最新平台+店铺 ID 拆组，店铺未知时仅同商品合并；手工每份完整填单独立成组，不按同名店铺误合并。普通子单同店最多 50 SKU；手工每份填单仍最多 20 行商品。各子单分别计算国内运费、服务费、折扣，返回 groups[].quote 和汇总金额；currency 为结算币种，referencePrice 为 CNY 参考，手工 estimated=true。couponCode 对每笔普通子单分别校验门槛和计算折扣，每单占用一次；手工不使用优惠券，纯手工传优惠码报错。预览不占券、不锁车、不下单；任一子组失败不返回可提交预览。报价有效 8 分钟。注意顶层 id 现在是统一 previewId，必须传给 POST /api/cart/checkout，不再作为 POST /api/purchase-orders 的 quoteId。",
         "tags": [
           "购物车"
         ],
@@ -24433,7 +24449,8 @@
                     "enum": [
                       "1688",
                       "taobao",
-                      "weidian"
+                      "weidian",
+                      "poizon"
                     ]
                   },
                   "productId": {
@@ -24610,7 +24627,7 @@
       "post": {
         "operationId": "searchSellerProducts",
         "summary": "查询店铺商品",
-        "description": "1688 必传 seller_open_id，微店必传 shop_id；淘宝暂不支持。店铺标识来自平台，不可用商品 ID 替代。items[].price 与关键词搜索相同，返回人民币分的商品参考售价，最终金额以订单预览为准。",
+        "description": "1688 必传 seller_open_id，微店必传 shop_id；淘宝和得物不支持。店铺标识来自平台，不可用商品 ID 替代。items[].price 与关键词搜索相同，返回人民币分的商品参考售价，最终金额以订单预览为准。",
         "tags": [
           "代购商品"
         ],
@@ -25253,6 +25270,26 @@
                   "keyword": {
                     "type": "string",
                     "maxLength": 120
+                  },
+                  "sort": {
+                    "description": "价格升降序；省略表示综合排序。仅 1688/淘宝支持。",
+                    "type": "string",
+                    "enum": [
+                      "PRICE_ASC",
+                      "PRICE_DESC"
+                    ]
+                  },
+                  "price_start": {
+                    "description": "最低参考售价，人民币元（含加价），允许小数。仅 1688/淘宝支持。",
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 999999
+                  },
+                  "price_end": {
+                    "description": "最高参考售价，人民币元（含加价），允许小数。仅 1688/淘宝支持。",
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 999999
                   },
                   "page": {
                     "default": 1,
@@ -26181,7 +26218,8 @@
               "enum": [
                 "1688",
                 "taobao",
-                "weidian"
+                "weidian",
+                "poizon"
               ]
             }
           },
@@ -26545,7 +26583,8 @@
                     "enum": [
                       "1688",
                       "taobao",
-                      "weidian"
+                      "weidian",
+                      "poizon"
                     ]
                   },
                   "shopId": {
@@ -26625,7 +26664,8 @@
               "enum": [
                 "1688",
                 "taobao",
-                "weidian"
+                "weidian",
+                "poizon"
               ]
             }
           }
@@ -26846,7 +26886,8 @@
               "enum": [
                 "1688",
                 "taobao",
-                "weidian"
+                "weidian",
+                "poizon"
               ]
             }
           },
@@ -27429,7 +27470,8 @@
                     "enum": [
                       "1688",
                       "taobao",
-                      "weidian"
+                      "weidian",
+                      "poizon"
                     ]
                   },
                   "productId": {
@@ -27494,7 +27536,8 @@
               "enum": [
                 "1688",
                 "taobao",
-                "weidian"
+                "weidian",
+                "poizon"
               ]
             }
           }

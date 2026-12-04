@@ -100,7 +100,7 @@ void main() {
     expect(_last(f), _img, reason: 'back to the plain query');
   });
 
-  testWidgets('Filter sheet: price range, sort buttons, chips, Confirm', (
+  testWidgets('image Filter sheet applies prices on Confirm, without a sort', (
     tester,
   ) async {
     final f = await _open(tester);
@@ -111,30 +111,19 @@ void main() {
       'Price',
       'Minimum Price',
       'Maximum Price',
-      'High to low',
-      'Low to High',
-      'Service Guarantee',
-      'Ships Today',
-      'Curated',
-      'Selection 1688',
-      'Ships in 24 hrs',
-      'Ships in 48 hrs',
-      '7-Day No Reason Return',
-      'Service Quality',
-      'Certified Factory',
       'Reset',
       'Confirm',
     ]) {
       expect(find.text(label), findsWidgets, reason: label);
     }
+    expect(find.text('Service Guarantee'), findsNothing);
+    expect(find.text('Ships Today'), findsNothing);
 
-    await tester.enterText(find.byType(TextField).first, '10');
-    await tester.enterText(find.byType(TextField).last, '99.5');
-    await tester.tap(find.text('High to low'));
-    await tester.tap(find.text('Curated'));
-    await tester.tap(find.text('Certified Factory'));
+    await tester.enterText(find.byType(TextField).first, '99.5');
+    await tester.enterText(find.byType(TextField).last, '10');
+    expect(find.text('High to low'), findsNothing);
+    expect(find.text('Low to High'), findsNothing);
     await tester.pump();
-    // Nothing applies before Confirm.
     expect(_last(f).refinements, SearchRefinements.none);
 
     await tester.tap(find.text('Confirm'));
@@ -142,62 +131,78 @@ void main() {
     expect(find.byType(SearchFilterSheet), findsNothing);
     expect(
       _last(f).refinements,
-      const SearchRefinements(
-        sort: SearchSort.priceDesc,
-        priceStart: '10',
-        priceEnd: '99.5',
-        filters: {'isQqyx', 'certifiedFactory'},
-      ),
+      const SearchRefinements(priceStart: '10', priceEnd: '99.5'),
     );
-    // The badge counts the two filters.
-    expect(find.text('2'), findsOneWidget);
   });
 
-  testWidgets('the sheet reopens with the applied values; Reset clears all', (
+  testWidgets(
+    'the sheet reopens with the applied values; Reset keeps the sort',
+    (tester) async {
+      final f = await _open(tester);
+      await tester.tap(find.text('Price'));
+      await _settle(tester);
+      await tester.tap(find.text('Filter'));
+      await _settle(tester);
+      await tester.enterText(find.byType(TextField).first, '5');
+      await tester.tap(find.text('Confirm'));
+      await _settle(tester);
+      expect(_last(f).refinements.priceStart, '5');
+
+      await tester.tap(find.text('Filter'));
+      await _settle(tester);
+      expect(find.text('5'), findsOneWidget); // the min price input
+
+      await tester.tap(find.text('Reset'));
+      await _settle(tester);
+      expect(find.byType(SearchFilterSheet), findsNothing);
+      expect(
+        _last(f).refinements,
+        const SearchRefinements(sort: SearchSort.priceAsc),
+      );
+    },
+  );
+
+  testWidgets('dismissing the sheet discards every draft choice', (
     tester,
   ) async {
     final f = await _open(tester);
     await tester.tap(find.text('Filter'));
     await _settle(tester);
     await tester.enterText(find.byType(TextField).first, '5');
-    await tester.tap(find.text('Ships Today'));
-    await tester.tap(find.text('Confirm'));
-    await _settle(tester);
-    expect(find.text('1'), findsOneWidget);
-
-    await tester.tap(find.text('Filter'));
-    await _settle(tester);
-    expect(find.text('5'), findsOneWidget); // the min price input
-
-    await tester.tap(find.text('Reset'));
-    await _settle(tester);
-    expect(find.byType(SearchFilterSheet), findsNothing);
-    expect(_last(f).refinements, SearchRefinements.none);
-    expect(find.text('1'), findsNothing);
-  });
-
-  testWidgets('dismissing the sheet changes nothing', (tester) async {
-    final f = await _open(tester);
-    await tester.tap(find.text('Filter'));
-    await _settle(tester);
-    await tester.tap(find.text('Ships Today'));
-    await tester.tapAt(const Offset(195, 40)); // the scrim
+    await tester.tapAt(const Offset(195, 40));
     await _settle(tester);
     expect(find.byType(SearchFilterSheet), findsNothing);
     expect(_last(f).refinements, SearchRefinements.none);
   });
 
-  testWidgets('filters and sort change only what the app asks for, not the '
-      'request body (the endpoint has no such fields)', (tester) async {
-    final f = await _open(tester);
-    await tester.tap(find.text('Filter'));
-    await _settle(tester);
-    await tester.tap(find.text('Ships Today'));
-    await tester.tap(find.text('Confirm'));
-    await _settle(tester);
-    expect(_last(f).refinements.filters, {'shipInToday'});
-    expect(_last(f).img, 'tmp_a.jpg');
-  });
+  testWidgets(
+    'Taobao images have price controls and Weidian images have none',
+    (tester) async {
+      final f = await _open(tester);
+      await tester.tap(find.text('Taobao'));
+      await _settle(tester);
+      await tester.tap(find.text('Filter'));
+      await _settle(tester);
+      expect(find.text('Minimum Price'), findsOneWidget);
+      expect(find.text('Ships Today'), findsNothing);
+      await tester.tap(find.text('Confirm'));
+      await _settle(tester);
+      await tester.tap(find.text('Price'));
+      await _settle(tester);
+      expect(_last(f).refinements.sort, SearchSort.priceAsc);
+
+      await tester.tap(find.text('Weidian'));
+      await _settle(tester);
+      expect(find.text('Filter'), findsNothing);
+      expect(find.text('Price'), findsNothing);
+      expect(_last(f).refinements, SearchRefinements.none);
+
+      await tester.tap(find.text('1688'));
+      await _settle(tester);
+      expect(find.text('Price'), findsOneWidget);
+      expect(_last(f).refinements.sort, SearchSort.priceAsc);
+    },
+  );
 
   testWidgets('a result list is tall enough to scroll without overflow', (
     tester,

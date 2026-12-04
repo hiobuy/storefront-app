@@ -3,6 +3,27 @@ import 'package:jiyun_app_client/features/search/data/search_link.dart';
 
 void main() {
   group('parseGoodsExternalUrl', () {
+    test('Poizon matches exact hosts and subdomains and reads dwSpuId', () {
+      for (final host in [
+        'poizon.com',
+        'poizonresell.com',
+        'dewu.com',
+        'dw4.co',
+      ]) {
+        for (final domain in [host, 'm.$host']) {
+          expect(
+            parseGoodsExternalUrl('https://$domain/product?dwSpuId=dw-123_4'),
+            const ExternalGoods(channel: 'poizon', itemId: 'dw-123_4'),
+          );
+        }
+      }
+      for (final host in ['notdewu.com', 'dewu.com.evil.com']) {
+        final url = 'https://$host/product?dwSpuId=123';
+        expect(parseGoodsExternalUrl(url), isNull);
+        expect(classifySearchInput(url), isA<KeywordSearch>());
+      }
+    });
+
     test('Taobao and Tmall: id or itemId query', () {
       expect(
         parseGoodsExternalUrl('https://item.taobao.com/item.htm?id=7820123456'),
@@ -127,6 +148,27 @@ void main() {
   });
 
   group('classifySearchInput', () {
+    test('Poizon accepts scheme-less detail and short links', () {
+      final detail = classifySearchInput('m.dewu.com/product?dwSpuId=123');
+      expect(
+        detail,
+        isA<ProductLinkSearch>()
+            .having((intent) => intent.channel, 'channel', 'poizon')
+            .having((intent) => intent.itemId, 'id', '123'),
+      );
+      final short = classifySearchInput('dw4.co/x?dwSpuId=a%20b');
+      expect(
+        short,
+        isA<ShortProductLinkSearch>()
+            .having((intent) => intent.channel, 'channel', 'poizon')
+            .having(
+              (intent) => intent.link,
+              'link',
+              'https://dw4.co/x?dwSpuId=a%20b',
+            ),
+      );
+    });
+
     test('empty and blank input is nothing to search', () {
       expect(classifySearchInput(''), isA<EmptySearch>());
       expect(classifySearchInput('   '), isA<EmptySearch>());

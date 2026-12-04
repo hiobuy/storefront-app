@@ -17,10 +17,11 @@ import 'data/search_image.dart';
 
 /// Image search entry (`/search/image`, the camera on every search bar): asks
 /// for a photo (camera or gallery), compresses and uploads it, then replaces
-/// itself with the results. Cancel, a denied camera or a failed upload return
-/// to the previous screen with a toast.
+/// itself with the results or sends the new image to the open results page.
 class SearchImagePage extends ConsumerStatefulWidget {
-  const SearchImagePage({super.key});
+  const SearchImagePage({super.key, this.returnQuery = false});
+
+  final bool returnQuery;
 
   @override
   ConsumerState<SearchImagePage> createState() => _SearchImagePageState();
@@ -59,7 +60,12 @@ class _SearchImagePageState extends ConsumerState<SearchImagePage> {
     final toaster = ref.read(toasterProvider);
     switch (outcome) {
       case SearchImageUploaded(:final id):
-        SearchResultsRoute(img: id).pushReplacement(context);
+        final results = SearchResultsRoute(img: id);
+        if (widget.returnQuery) {
+          context.pop(results);
+        } else {
+          results.pushReplacement(context);
+        }
       case SearchImageCancelled():
         _leave();
       case SearchImageDenied():

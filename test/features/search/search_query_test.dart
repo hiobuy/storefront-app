@@ -7,10 +7,10 @@ import '../../support/home_fakes.dart';
 
 void main() {
   group('sort mapping', () {
-    test('API tokens are the website values', () {
-      expect(SearchSort.bestMatch.apiToken, 'best_match');
-      expect(SearchSort.priceAsc.apiToken, '_bid2');
-      expect(SearchSort.priceDesc.apiToken, 'bid2');
+    test('API uses price tokens and omits comprehensive ordering', () {
+      expect(SearchSort.bestMatch.apiToken, isNull);
+      expect(SearchSort.priceAsc.apiToken, 'PRICE_ASC');
+      expect(SearchSort.priceDesc.apiToken, 'PRICE_DESC');
     });
 
     test('the Price button goes Low to High, then High to low, then back', () {
@@ -24,37 +24,26 @@ void main() {
   });
 
   group('filters', () {
-    test('groups and values are the website\'s', () {
-      expect(
-        {
-          for (final g in searchFilterGroups)
-            g.title: [for (final o in g.options) '${o.label}=${o.value}'],
-        },
-        {
-          'Service Guarantee': [
-            'Ships Today=shipInToday',
-            'Curated=isQqyx',
-            'Selection 1688=1688Selection',
-            'Ships in 24 hrs=shipIn24Hours',
-            'Ships in 48 hrs=shipIn48Hours',
-            '7-Day No Reason Return=noReason7DReturn',
-          ],
-          'Service Quality': ['Certified Factory=certifiedFactory'],
-        },
-      );
+    test('only the website’s supported chips are available', () {
+      expect(searchFilterOptions.map((option) => option.value), [
+        'shipInToday',
+        'isQqyx',
+        '1688Selection',
+        'shipIn24Hours',
+        'shipIn48Hours',
+      ]);
     });
 
-    test('the badge counts filters only, not sort or price', () {
-      const refinements = SearchRefinements(
-        sort: SearchSort.priceDesc,
-        priceStart: '10',
-        priceEnd: '99',
-        filters: {'isQqyx', 'certifiedFactory'},
-      );
-      expect(refinements.filterCount, 2);
-      expect(const SearchRefinements(sort: SearchSort.priceAsc).filterCount, 0);
-      expect(refinements.isDefault, isFalse);
-      expect(SearchRefinements.none.isDefault, isTrue);
+    test('shipping times replace each other and leave product attributes', () {
+      final refinements = SearchRefinements.none
+          .toggleFilter('isQqyx')
+          .toggleFilter('shipIn24Hours')
+          .toggleFilter('shipInToday')
+          .toggleFilter('1688Selection');
+      expect(refinements.filters, {'isQqyx', 'shipInToday', '1688Selection'});
+      expect(refinements.shipWithinHours, 0);
+      expect(refinements.productAttrs, 'isQqyx,1688Selection');
+      expect(refinements.toggleFilter('shipInToday').shipWithinHours, isNull);
     });
 
     test('refinements compare by value, filters regardless of order', () {
@@ -73,6 +62,43 @@ void main() {
     });
   });
 
+  group('price range', () {
+    test('parses nonnegative finite numbers and caps at 999999', () {
+      for (final invalid in [
+        '',
+        '  ',
+        '-2',
+        '1,000',
+        '1.2.3',
+        'Infinity',
+        'NaN',
+        '1e999',
+        '+0xF',
+      ]) {
+        expect(parseSearchPrice(invalid), isNull, reason: invalid);
+      }
+      for (final (input, amount) in [
+        (' 25.50 ', 25.5),
+        ('0', 0),
+        ('-0', 0),
+        (' 1e2 ', 100),
+        ('0x1f', 31),
+        ('0b10', 2),
+        ('0o10', 8),
+        ('999999.99', 999999),
+      ]) {
+        expect(parseSearchPrice(input), amount, reason: input);
+      }
+    });
+
+    test('normalizes reversed bounds and omits a zero maximum', () {
+      final range = SearchRefinements.none.withPriceInputs(' 99.5 ', '05.00');
+      expect((range.priceStart, range.priceEnd), ('5', '99.5'));
+      final zero = SearchRefinements.none.withPriceInputs('0.00', '0');
+      expect((zero.priceStart, zero.priceEnd), ('0', ''));
+    });
+  });
+
   group('SearchQuery', () {
     test('equal queries share one provider instance', () {
       const a = SearchQuery(keyword: 'shoes', language: 'en');
@@ -81,10 +107,50 @@ void main() {
       expect(a.hashCode, b.hashCode);
       expect(a.copyWith(channel: SearchChannel.taobao), isNot(a));
       expect(
-        a.copyWith(refinements: const SearchRefinements(filters: {'x'})),
+        a.copyWith(refinements: const SearchRefinements(filters: {'isQqyx'})),
         isNot(a),
       );
       expect(const SearchQuery(keyword: 'shoes', language: 'zh-CN'), isNot(a));
+    });
+
+    test('request identity and the badge ignore inapplicable fields', () {
+      const refinements = SearchRefinements(
+        sort: SearchSort.priceDesc,
+        priceStart: ' 010.00 ',
+        filters: {'isQqyx', 'shipInToday', 'shipIn48Hours', 'noReason7DReturn'},
+      );
+      for (final (channel, image, count) in [
+        (SearchChannel.alibaba1688, '', 2),
+        (SearchChannel.alibaba1688, 'image', 0),
+        (SearchChannel.taobao, '', 0),
+        (SearchChannel.taobao, 'image', 0),
+        (SearchChannel.weidian, '', 0),
+        (SearchChannel.poizon, '', 0),
+      ]) {
+        final query = SearchQuery(
+          keyword: '  shoes ',
+          img: image,
+          channel: channel,
+          refinements: refinements,
+          language: 'en',
+        );
+        final effective = SearchQuery(
+          keyword: image.isEmpty ? 'shoes' : '',
+          img: image,
+          channel: channel,
+          refinements: channel.supportsPriceRefinements
+              ? SearchRefinements(
+                  sort: SearchSort.priceDesc,
+                  priceStart: '10',
+                  filters: count == 2 ? {'shipInToday', 'isQqyx'} : {},
+                )
+              : SearchRefinements.none,
+          language: 'en',
+        );
+        expect(query.refinements.filterCount, count);
+        expect(query, effective);
+        expect(query.hashCode, effective.hashCode);
+      }
     });
 
     test('empty, image and URL images', () {
@@ -106,7 +172,7 @@ void main() {
     test('channel API values', () {
       expect(
         [for (final c in SearchChannel.values) c.apiValue],
-        ['1688', 'taobao', 'weidian'],
+        ['1688', 'taobao', 'weidian', 'poizon'],
       );
     });
   });

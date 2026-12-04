@@ -446,8 +446,10 @@ RouteBase get $searchRoute => GoRouteData.$route(
 );
 
 mixin $SearchRoute on GoRouteData {
-  static SearchRoute _fromState(GoRouterState state) =>
-      SearchRoute(q: state.uri.queryParameters['q']);
+  static SearchRoute _fromState(GoRouterState state) => SearchRoute(
+    q: state.uri.queryParameters['q'],
+    $extra: state.extra as bool?,
+  );
 
   SearchRoute get _self => this as SearchRoute;
 
@@ -458,17 +460,19 @@ mixin $SearchRoute on GoRouteData {
   );
 
   @override
-  void go(BuildContext context) => context.go(location);
+  void go(BuildContext context) => context.go(location, extra: _self.$extra);
 
   @override
-  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+  Future<T?> push<T>(BuildContext context) =>
+      context.push<T>(location, extra: _self.$extra);
 
   @override
   void pushReplacement(BuildContext context) =>
-      context.pushReplacement(location);
+      context.pushReplacement(location, extra: _self.$extra);
 
   @override
-  void replace(BuildContext context) => context.replace(location);
+  void replace(BuildContext context) =>
+      context.replace(location, extra: _self.$extra);
 }
 
 RouteBase get $searchImageRoute => GoRouteData.$route(
@@ -479,23 +483,27 @@ RouteBase get $searchImageRoute => GoRouteData.$route(
 
 mixin $SearchImageRoute on GoRouteData {
   static SearchImageRoute _fromState(GoRouterState state) =>
-      const SearchImageRoute();
+      SearchImageRoute($extra: state.extra as bool?);
+
+  SearchImageRoute get _self => this as SearchImageRoute;
 
   @override
   String get location => GoRouteData.$location('/search/image');
 
   @override
-  void go(BuildContext context) => context.go(location);
+  void go(BuildContext context) => context.go(location, extra: _self.$extra);
 
   @override
-  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+  Future<T?> push<T>(BuildContext context) =>
+      context.push<T>(location, extra: _self.$extra);
 
   @override
   void pushReplacement(BuildContext context) =>
-      context.pushReplacement(location);
+      context.pushReplacement(location, extra: _self.$extra);
 
   @override
-  void replace(BuildContext context) => context.replace(location);
+  void replace(BuildContext context) =>
+      context.replace(location, extra: _self.$extra);
 }
 
 RouteBase get $searchResultsRoute => GoRouteData.$route(
@@ -510,6 +518,7 @@ mixin $SearchResultsRoute on GoRouteData {
         keyword: state.uri.queryParameters['keyword'],
         img: state.uri.queryParameters['img'],
         category: state.uri.queryParameters['category'],
+        platform: state.uri.queryParameters['platform'],
       );
 
   SearchResultsRoute get _self => this as SearchResultsRoute;
@@ -521,6 +530,7 @@ mixin $SearchResultsRoute on GoRouteData {
       if (_self.keyword != null) 'keyword': _self.keyword,
       if (_self.img != null) 'img': _self.img,
       if (_self.category != null) 'category': _self.category,
+      if (_self.platform != null) 'platform': _self.platform,
     },
   );
 

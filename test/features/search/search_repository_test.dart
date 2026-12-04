@@ -61,19 +61,123 @@ void main() {
     return (data is String ? jsonDecode(data) : data) as Map<String, Object?>;
   }
 
+  for (final (channel, image, expected)
+      in <(SearchChannel, bool, Map<String, Object?>)>[
+        (
+          SearchChannel.alibaba1688,
+          false,
+          {
+            'sort': 'PRICE_DESC',
+            'price_start': 5,
+            'price_end': 20.5,
+            'ship_within_hours': 0,
+            'product_attrs': 'isQqyx,1688Selection',
+          },
+        ),
+        (
+          SearchChannel.taobao,
+          false,
+          {'sort': 'PRICE_DESC', 'price_start': 5, 'price_end': 20.5},
+        ),
+        (SearchChannel.weidian, false, {}),
+        (SearchChannel.poizon, false, {}),
+        (
+          SearchChannel.alibaba1688,
+          true,
+          {'sort': 'PRICE_DESC', 'price_start': 5, 'price_end': 20.5},
+        ),
+        (
+          SearchChannel.taobao,
+          true,
+          {'sort': 'PRICE_DESC', 'price_start': 5, 'price_end': 20.5},
+        ),
+        (SearchChannel.weidian, true, {}),
+      ]) {
+    test(
+      '${channel.label} ${image ? 'image' : 'keyword'} sends only supported fields',
+      () async {
+        adapter.enqueue(FakeReply.json(_page([_item('1')], total: 1)));
+        await repository.search(
+          SearchQuery(
+            keyword: ' shoes ',
+            img: image ? 'tmp_photo.jpg' : '',
+            channel: channel,
+            refinements: const SearchRefinements(
+              sort: SearchSort.priceDesc,
+              priceStart: ' 20.5 ',
+              priceEnd: '05',
+              filters: {
+                'shipInToday',
+                'isQqyx',
+                '1688Selection',
+                'certifiedFactory',
+              },
+            ),
+            language: 'en',
+          ),
+          2,
+        );
+        expect(
+          adapter.last.path,
+          image ? '/api/products/search-by-image' : '/api/products/search',
+        );
+        expect(sentBody(), {
+          'channel': channel.apiValue,
+          if (image) 'uploadId': 'tmp_photo.jpg' else 'keyword': 'shoes',
+          'page': 2,
+          'page_size': 20,
+          'language': 'en',
+          ...expected,
+        });
+      },
+    );
+  }
+
   group('keyword search', () {
+    test(
+      'Poizon sends only keyword params and stops at 1000 results',
+      () async {
+        const query = SearchQuery(
+          keyword: 'sneakers',
+          channel: SearchChannel.poizon,
+          refinements: SearchRefinements(
+            sort: SearchSort.priceAsc,
+            priceStart: '10',
+            priceEnd: '20',
+            filters: {'isQqyx'},
+          ),
+          language: 'en',
+        );
+        for (final page in [49, 50]) {
+          adapter.enqueue(
+            FakeReply.json(
+              _page(
+                [_item('dw123', channel: 'poizon')],
+                page: page,
+                total: 2000,
+              ),
+            ),
+          );
+          final result = await repository.search(query, page);
+          expect(result.items.single.channel, 'poizon');
+          expect(result.hasMore, page == 49);
+          expect(sentBody(), {
+            'channel': 'poizon',
+            'keyword': 'sneakers',
+            'page': page,
+            'page_size': 20,
+            'language': 'en',
+          });
+        }
+      },
+    );
+
     test('posts only channel, keyword, paging and language', () async {
       adapter.enqueue(FakeReply.json(_page([_item('1')], total: 1)));
       await repository.searchKeyword(
         const SearchQuery(
           keyword: '  running shoes ',
           channel: SearchChannel.taobao,
-          // Sort, price and filter are not part of the website's keyword search.
-          refinements: SearchRefinements(
-            sort: SearchSort.priceAsc,
-            priceStart: '10',
-            filters: {'isQqyx'},
-          ),
           language: 'zh-CN',
         ),
         2,
@@ -166,6 +270,34 @@ void main() {
   });
 
   group('image search', () {
+    test('zero minimum is valid, zero maximum is omitted', () async {
+      adapter.enqueue(FakeReply.json(_page([_item('1')], total: 1)));
+      await repository.search(
+        const SearchQuery(
+          img: 'tmp_photo.jpg',
+          refinements: SearchRefinements(priceStart: '0', priceEnd: '0.00'),
+          language: 'en',
+        ),
+        1,
+      );
+      expect(sentBody()['price_start'], 0);
+      expect(sentBody(), isNot(contains('price_end')));
+    });
+
+    test('an image query for Poizon uses 1688', () async {
+      adapter.enqueue(FakeReply.json(_page([_item('1')], total: 1)));
+      await repository.search(
+        const SearchQuery(
+          img: 'tmp_photo.jpg',
+          channel: SearchChannel.poizon,
+          language: 'en',
+        ),
+        1,
+      );
+      expect(adapter.last.path, '/api/products/search-by-image');
+      expect(sentBody()['channel'], '1688');
+    });
+
     test(
       'an upload id goes as uploadId, nothing else about the image',
       () async {

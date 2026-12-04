@@ -66,6 +66,29 @@ void main() {
     expect(body(), {'url': 'https://e.tb.cn/h.x', 'language': 'en'});
   });
 
+  test('Poizon IDs load directly and short links go through parse', () async {
+    final data = envelope({'product': fakeProductJson(channel: 'poizon')});
+    for (final id in ['dw123', 'https://dw4.co/x']) {
+      adapter.enqueue(FakeReply.json(data));
+      final request = ProductRequest.fromRoute(
+        channel: 'Poizon',
+        id: id,
+        language: 'en',
+      );
+      expect(request.supported, isTrue);
+      final product = await repository.fetch(request);
+      expect(product.channel, 'poizon');
+      expect(product.canOpenShop, isFalse);
+      if (request.isLink) {
+        expect(adapter.last.path, '/api/products/parse');
+        expect(body(), {'url': id, 'language': 'en'});
+      } else {
+        expect(adapter.last.path, '/api/products/detail');
+        expect(body(), {'channel': 'poizon', 'id': id, 'language': 'en'});
+      }
+    }
+  });
+
   test('cart count, favorites and browsing history', () async {
     adapter.enqueue(FakeReply.json(envelope({'total': 4, 'totalQuantity': 9})));
     expect(await repository.cartCount(), 4);

@@ -268,6 +268,7 @@ class _OrderCheckoutState extends ConsumerState<_OrderCheckout> {
             itemBuilder: (context, index) {
               final shop = _quote.shops[index];
               return CheckoutShopCard(
+                key: ValueKey(shop.key),
                 shop: shop,
                 quote: _quote,
                 remarks: _draft.remarks,

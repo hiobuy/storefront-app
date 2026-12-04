@@ -72,11 +72,12 @@ class CartController extends _$CartController {
   CartSnapshot get _snapshot => state.value ?? CartSnapshot.empty;
 
   /// The quantity a request for [wanted] ends up as: at least 1, at most the
-  /// stock and 999 (the website clamps the same way).
-  static int clampQuantity(int wanted, {int? stock}) => math.max(
-    1,
-    math.min(wanted, math.min(stock ?? cartMaxQuantity, cartMaxQuantity)),
-  );
+  /// stock and the line's cap (the website clamps the same way).
+  static int clampQuantity(
+    int wanted, {
+    int? stock,
+    int limit = cartMaxQuantity,
+  }) => math.max(1, math.min(wanted, math.min(stock ?? limit, limit)));
 
   /// Sets line [lineId] to [quantity] (clamped). Returns the quantity now on
   /// the server, or null when nothing was sent. Throws an [ApiFailure].
@@ -89,7 +90,7 @@ class CartController extends _$CartController {
         .where((line) => line.id == lineId)
         .firstOrNull;
     if (line == null || line.unavailable) return null;
-    final next = clampQuantity(quantity, stock: line.stock);
+    final next = clampQuantity(quantity, limit: line.maxQuantity);
     if (next == line.quantity) return null;
     final entry = snapshot.entry(line.entryId);
     try {

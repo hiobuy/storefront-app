@@ -398,7 +398,8 @@ class _ShopRow extends StatelessWidget {
           SizedBox(width: 8.w),
           Expanded(
             child: Text(
-              product.shop.name ?? '',
+              product.shop.name ??
+                  (product.channel == 'poizon' ? 'Dewu (POIZON)'.tr() : ''),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

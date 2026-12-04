@@ -7,8 +7,7 @@ import '../../../core/theme/scale.dart';
 import '../data/search_query.dart';
 import 'search_icons.dart';
 
-/// Image search only: Comprehensive, Price (two arrows) and Filter with its
-/// active-filter badge.
+/// Comprehensive, Price and Filter for marketplaces with price refinements.
 class SearchSortBar extends StatelessWidget {
   const SearchSortBar({
     super.key,

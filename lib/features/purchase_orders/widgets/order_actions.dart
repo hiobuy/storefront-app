@@ -6,9 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/router.dart';
-import '../../../core/ui/external_actions.dart';
 import '../../../core/ui/toaster.dart';
-import '../../search/data/search_link.dart';
+import '../../product/data/product_request.dart';
 import '../data/purchase_order_models.dart';
 
 final _orderTime = DateFormat('yyyy-MM-dd HH:mm:ss', 'en');
@@ -29,42 +28,22 @@ Future<void> copyOrderText(WidgetRef ref, String text) async {
   }
 }
 
-/// Opens the product of an order line: the product page for a marketplace
-/// item, else the source link outside the app. The list opens by product ID
-/// first ([useProductId]); the detail page only follows the source link, as
-/// the website does.
-void openOrderItem(
-  BuildContext context,
-  WidgetRef ref, {
-  required String platform,
+/// Product page of an order line, or null when the line has no marketplace
+/// product ID. Like the website, such a line is not a link, and order lines
+/// never open a page outside the app.
+VoidCallback? orderItemOpener(
+  BuildContext context, {
+  required PurchaseOrder order,
   required OrderItem item,
-  required bool useProductId,
 }) {
-  final channel = platform.trim().toLowerCase();
+  final channel = order.platform.trim().toLowerCase();
   final productId = item.productId;
-  if (useProductId &&
-      productId != null &&
-      productId.isNotEmpty &&
-      const {'1688', 'taobao', 'weidian'}.contains(channel)) {
-    unawaited(
-      ProductRoute(channel: channel, id: productId).push<void>(context),
-    );
-    return;
+  if (productId == null ||
+      productId.isEmpty ||
+      !productChannels.contains(channel)) {
+    return null;
   }
-  final source = item.sourceUrl;
-  if (source == null || source.isEmpty) return;
-  final goods = parseGoodsExternalUrl(source);
-  if (goods != null && goods.itemId.isNotEmpty) {
-    unawaited(
-      ProductRoute(
-        channel: goods.channel,
-        id: goods.itemId,
-      ).push<void>(context),
-    );
-    return;
-  }
-  final url = Uri.tryParse(source);
-  if (url != null && (url.scheme == 'http' || url.scheme == 'https')) {
-    unawaited(ref.read(externalUrlOpenerProvider)(url));
-  }
+  return () => unawaited(
+    ProductRoute(channel: channel, id: productId).push<void>(context),
+  );
 }

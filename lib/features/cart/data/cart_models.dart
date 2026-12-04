@@ -1,12 +1,13 @@
-import '../../product/data/product_request.dart' show productChannels;
+import 'dart:math' as math;
+
+import '../../product/data/product_request.dart';
 import '../../search/data/search_product.dart' show localizedText;
 
 /// Cart data as the website's cart page reads it
 /// (`src/app/(site)/(storefront)/cart/page-client.tsx`). Parsed from the JSON
 /// of the generated `GET /api/cart` response and of the update responses.
 
-/// Hard server limit of one cart line (`quantity` max 999 on
-/// `PATCH /api/cart/items/:id` and `PUT /api/cart/manual-items/:id`).
+/// Default server cap, also used for manual orders.
 const cartMaxQuantity = 999;
 
 /// One option of a SKU: `label: value`.
@@ -194,8 +195,7 @@ final class CartLine {
   final bool unavailable;
   final int? stock;
 
-  /// Marketplace for the shop logo (`1688`, `taobao`, `weidian`, or a manual
-  /// platform such as `jd`).
+  /// Marketplace for the shop logo, including manual platforms such as `jd`.
   final String platform;
 
   /// Catalog lines: the product route.
@@ -209,6 +209,13 @@ final class CartLine {
   final int? lineIndex;
 
   bool get isManual => lineIndex != null;
+
+  /// The lower of available stock and the per-line quantity cap. Manual
+  /// lines have no catalog channel, even when their platform is Poizon.
+  int get maxQuantity {
+    final cap = purchaseMaxQuantity(channel);
+    return math.max(1, math.min(stock ?? cap, cap));
+  }
 }
 
 /// A shop card: its lines and header.

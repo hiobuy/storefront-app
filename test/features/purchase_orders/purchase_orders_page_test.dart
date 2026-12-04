@@ -5,6 +5,7 @@ import 'package:jiyun_app_client/core/api/api_failure.dart';
 import 'package:jiyun_app_client/features/auth/login_page.dart';
 import 'package:jiyun_app_client/features/me/data/me_summary.dart';
 import 'package:jiyun_app_client/features/payment/purchase_payment_page.dart';
+import 'package:jiyun_app_client/features/product/product_page.dart';
 import 'package:jiyun_app_client/features/purchase_orders/data/purchase_order_status.dart';
 import 'package:jiyun_app_client/features/purchase_orders/purchase_order_detail_page.dart';
 import 'package:jiyun_app_client/features/purchase_orders/purchase_orders_page.dart';
@@ -497,6 +498,32 @@ void main() {
       '$_list?status=stocked',
     );
     expect(f.orderRequests, isEmpty);
+  });
+
+  testWidgets('an item without a product ID does not leave the app', (
+    tester,
+  ) async {
+    const url = 'https://m.dewu.com/product?dwSpuId=123';
+    final opened = <Uri>[];
+    final f = OrdersFixture(openedUrls: opened);
+    f.http.enqueue(
+      ordersPage([
+        orderJson(
+          platform: 'poizon',
+          orderType: 'manual',
+          items: [orderItemJson(productId: null, sourceUrl: url)],
+        ),
+      ]),
+    );
+    f.http.enqueue(orderReply(_order(1)));
+    await f.open(tester, _list);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Men Lightweight Running Shoes'));
+    await tester.pumpAndSettle();
+    expect(opened, isEmpty);
+    expect(find.byType(ProductPage), findsNothing);
+    // The tap reaches the card, which opens the order.
+    expect(find.byType(PurchaseOrderDetailPage), findsOneWidget);
   });
 
   test('the detail route carries the internal id', () {

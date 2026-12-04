@@ -46,7 +46,7 @@ class SearchProduct {
 
   final String id;
 
-  /// `1688`, `taobao`, `weidian`, or empty when the API did not say.
+  /// Marketplace channel, or empty when the API did not say.
   final String channel;
   final String title;
   final String? sourceUrl;
@@ -59,8 +59,8 @@ class SearchProduct {
   final int? priceCnyCents;
 }
 
-/// One page of results; [hasMore] follows the website's rule (page cap 400,
-/// `total` when known, else a full page).
+/// One page of results; [hasMore] checks the page and marketplace limits,
+/// then the reported total or whether the page was full.
 class ProductSearchPage {
   const ProductSearchPage({required this.items, required this.hasMore});
 
@@ -72,10 +72,12 @@ class ProductSearchPage {
     required int page,
     required int pageSize,
     required num? total,
+    int? maxResults,
   }) => ProductSearchPage(
     items: items,
     hasMore:
         page < 400 &&
+        (maxResults == null || page * pageSize < maxResults) &&
         items.isNotEmpty &&
         (total == null ? items.length >= pageSize : page * pageSize < total),
   );

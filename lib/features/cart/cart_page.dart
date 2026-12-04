@@ -282,7 +282,7 @@ class _CartViewState extends ConsumerState<_CartView> {
 
   Future<void> _setQuantity(CartLine line, int wanted) async {
     if (_busy) return;
-    final next = CartController.clampQuantity(wanted, stock: line.stock);
+    final next = CartController.clampQuantity(wanted, limit: line.maxQuantity);
     if (next == line.quantity) return;
     setState(() {
       _busy = true;
@@ -308,7 +308,7 @@ class _CartViewState extends ConsumerState<_CartView> {
     final value = await showQuantityDialog(
       context,
       initial: quantity,
-      max: CartController.clampQuantity(cartMaxQuantity, stock: line.stock),
+      max: line.maxQuantity,
     );
     if (value != null && mounted) await _setQuantity(line, value);
   }

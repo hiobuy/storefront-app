@@ -142,18 +142,19 @@ void main() {
     final f = ActivityFixture();
     f.http.enqueue(
       activityPage([
-        savedProduct('item-1', channel: 'weidian', title: 'Saved item'),
+        savedProduct('item-1', channel: 'poizon', title: 'Saved item'),
       ], pageSize: 10),
     );
     await f.open(tester, const FavoritesRoute().location);
     await tester.pumpAndSettle();
     expect(find.text('My favorite'), findsOneWidget);
+    expect(find.text('Dewu (POIZON)'), findsOneWidget);
     expect(f.pages(shopsPath), isEmpty);
 
     await tester.tap(find.text('Saved item'));
     await tester.pumpAndSettle();
     final product = tester.widget<ProductPage>(find.byType(ProductPage));
-    expect((product.channel, product.id), ('weidian', 'item-1'));
+    expect((product.channel, product.id), ('poizon', 'item-1'));
     f.router.pop();
     await tester.pumpAndSettle();
 
@@ -164,7 +165,7 @@ void main() {
           name: 'Open shop',
           url: 'https://shop.example/shop?platform=1688&shop_id=shop-open&listing_shop_id=alternate',
         ),
-        _shop('shop-taobao', channel: 'taobao', name: 'Taobao shop'),
+        _shop('shop-poizon', channel: 'poizon', name: 'Poizon shop'),
       ], pageSize: 10),
     );
     await tester.ensureVisible(find.text('Favorite shops'));
@@ -172,10 +173,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(PlatformLogo), findsNWidgets(2));
     expect(find.text('Enter Store'), findsNothing);
-    await tester.tap(find.text('Taobao shop'));
+    await tester.tap(find.text('Poizon shop'));
     await tester.pumpAndSettle();
     expect(find.byType(ShopPage), findsNothing);
-    expect(find.text('Taobao shop'), findsOneWidget);
+    expect(find.text('Poizon shop'), findsOneWidget);
 
     await tester.tap(find.text('Open shop'));
     await tester.pumpAndSettle();

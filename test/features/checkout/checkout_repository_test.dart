@@ -140,6 +140,52 @@ void main() {
     },
   );
 
+  test('same-shop Poizon groups keep separate remarks and row IDs', () async {
+    respond({
+      ..._summary,
+      'id': 'poizon-quote',
+      'expiresAt': 10000000,
+      'orderCount': 2,
+      'groups': [
+        for (final id in ['row-1', 'row-2'])
+          {
+            'key': 'poizon:$id',
+            'type': 'standard',
+            'platform': 'poizon',
+            'shop': {'id': 'same-shop', 'name': null, 'url': null},
+            'items': [
+              {'id': id, 'version': 1, 'type': 'standard'},
+            ],
+            'estimated': false,
+            'quote': {
+              ..._summary,
+              'couponCode': null,
+              'lines': [_line],
+            },
+          },
+      ],
+    });
+    final quote = await repository.previewCart([
+      standardEntry('row-1', channel: 'poizon'),
+      standardEntry('row-2', channel: 'poizon'),
+    ]);
+    expect(quote.shops.map((shop) => shop.key), [
+      'poizon:row-1',
+      'poizon:row-2',
+    ]);
+    final draft = CheckoutDraft(quote: quote, source: '/cart', grouped: true);
+    for (final (index, shop) in quote.shops.indexed) {
+      draft.remarks[shop.lines.single] = (
+        text: 'Remark ${index + 1}',
+        photoIds: [],
+      );
+    }
+    expect(cartCheckoutRemarks(draft)!.map((item) => (item.id, item.remark)), [
+      ('row-1', 'Remark 1'),
+      ('row-2', 'Remark 2'),
+    ]);
+  });
+
   test(
     'grouped checkout sends standard remark items and recovers by checkout id',
     () async {

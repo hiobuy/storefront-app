@@ -414,22 +414,32 @@ void main() {
     expect(f.app.toaster.messages, hasLength(2));
   });
 
-  testWidgets('an item with a marketplace link opens its product', (
+  for (final url in [
+    'https://detail.1688.com/offer/764086668614.html',
+    'https://example.com/item',
+  ]) {
+    testWidgets('an item without a product ID is not a link: $url', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        _paid(items: [orderItemJson(productId: null, sourceUrl: url)]),
+      );
+      await tester.tap(find.text('Men Lightweight Running Shoes'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProductPage), findsNothing);
+      expect(find.byType(PurchaseOrderDetailPage), findsOneWidget);
+    });
+  }
+
+  testWidgets('a standard Poizon item opens by product ID without a link', (
     tester,
   ) async {
-    await _open(
-      tester,
-      _paid(
-        items: [
-          orderItemJson(
-            sourceUrl: 'https://detail.1688.com/offer/764086668614.html',
-          ),
-        ],
-      ),
-    );
+    await _open(tester, orderJson(platform: 'Poizon'));
     await tester.tap(find.text('Men Lightweight Running Shoes'));
     await tester.pumpAndSettle();
-    expect(find.byType(ProductPage), findsOneWidget);
+    final product = tester.widget<ProductPage>(find.byType(ProductPage));
+    expect((product.channel, product.id), ('poizon', 'p-1'));
   });
 
   testWidgets('Back with no history returns to the list', (tester) async {

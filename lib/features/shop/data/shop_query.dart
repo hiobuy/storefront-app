@@ -1,18 +1,22 @@
 import 'package:flutter/foundation.dart';
 
+import '../../product/data/product_request.dart';
+
 /// Marketplace channel of a `platform` query value, like the website's
-/// `procurementChannel`: trimmed, lower case, one of `1688`, `taobao`,
-/// `weidian`; null for anything else.
+/// `procurementChannel`: trimmed, lower case, or null for unknown platforms.
 String? shopChannel(String? platform) {
   final value = (platform ?? '').trim().toLowerCase();
-  return const {'1688', 'taobao', 'weidian'}.contains(value) ? value : null;
+  return productChannels.contains(value) ? value : null;
 }
+
+bool shopChannelBrowsable(String? channel) =>
+    channel == '1688' || channel == 'weidian';
 
 /// Which shop's products a page lists: the platform, the id the listing API
 /// takes, the in-shop keyword and the content language.
 ///
 /// The website's `procurementShopBrowsable`: only 1688 and Weidian shops have
-/// a listing API; any other query (Taobao, unknown platform, no id) is an
+/// a listing API; any other query is an
 /// empty list without a request.
 @immutable
 class ShopQuery {
@@ -38,10 +42,8 @@ class ShopQuery {
 
   String? get channel => shopChannel(platform);
 
-  bool get browsable {
-    final c = channel;
-    return (c == '1688' || c == 'weidian') && listingShopId.isNotEmpty;
-  }
+  bool get browsable =>
+      shopChannelBrowsable(channel) && listingShopId.isNotEmpty;
 
   ShopQuery withKeyword(String value) => ShopQuery(
     platform: platform,

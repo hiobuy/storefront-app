@@ -78,7 +78,9 @@ class FavoriteProductCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  platform,
+                  platform.toLowerCase() == 'poizon'
+                      ? 'Dewu (POIZON)'.tr()
+                      : platform,
                   style: TextStyle(color: AppColors.textMuted, fontSize: 12.sp),
                 ),
               ),

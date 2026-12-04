@@ -180,7 +180,7 @@ void main() {
               sort: SearchSort.priceDesc,
               priceStart: '10',
               priceEnd: '99.5',
-              filters: {'isQqyx', 'shipIn24Hours', 'certifiedFactory'},
+              filters: {'isQqyx', 'shipIn24Hours'},
             ),
           ),
         ),
@@ -209,7 +209,11 @@ class _Sheet extends StatelessWidget {
             color: Colors.white,
             borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
           ),
-          child: SearchFilterSheet(initial: refinements),
+          child: SearchFilterSheet(
+            initial: refinements,
+            showKeywordFilters: true,
+            onChanged: (_) {},
+          ),
         ),
       ),
     );

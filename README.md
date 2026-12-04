@@ -9,7 +9,7 @@ English | [简体中文](README.zh-CN.md)
 
 **An open-source iOS & Android shopping app for your own cross-border buying-agent business.**
 
-This is the native mobile companion of [HioBuy Store](https://github.com/hiobuy/open-source-store). Your customers can shop Taobao, 1688 and Weidian in their own language and currency, pay, and then have their parcels stored, combined and shipped abroad from a China warehouse. Fork it, put your own name, logo and server address in it, and publish it to the App Store and Google Play as your own app.
+This is the native mobile companion of [HioBuy Store](https://github.com/hiobuy/open-source-store). Your customers can shop Taobao, 1688, Weidian and Dewu (POIZON) in their own language and currency, pay, and then have their parcels stored, combined and shipped abroad from a China warehouse. Fork it, put your own name, logo and server address in it, and publish it to the App Store and Google Play as your own app.
 
 > **You need a backend.** The app is only the customer-facing client. Products, prices, orders, payments and shipping all come from a [HioBuy Store](https://github.com/hiobuy/open-source-store) server, which you deploy yourself (it runs on Cloudflare Workers). You can try the app against the public demo server first.
 
@@ -21,7 +21,7 @@ This is the native mobile companion of [HioBuy Store](https://github.com/hiobuy/
 
 ## What your customers can do
 
-- **Shop China's marketplaces**: search Taobao, 1688 and Weidian by keyword, by pasting a product link, or by photo; browse categories; see product photos, options and prices converted to their currency.
+- **Shop China's marketplaces**: search Taobao, 1688, Weidian and Dewu (POIZON) by keyword or product link. Photo search supports Taobao, 1688 and Weidian. Browse categories and see product photos, options and prices converted to your currency.
 - **Buy in one place**: one cart across all shops, favorites and browsing history, "Fill & Buy" for items not found in search, and purchase orders they can follow from payment to warehouse.
 - **Ship worldwide**: get a personal China warehouse address, see the parcels that arrived, combine them into one shipment, estimate international freight and pay for it.
 - **Manage their account**: wallet with Stripe and bank-transfer top-ups, address book, messages, help center, and 12 languages (including right-to-left Arabic) with a currency switcher.

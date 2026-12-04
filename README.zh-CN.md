@@ -9,7 +9,7 @@
 
 **开源的 iOS / Android 跨境代购集运 App，可以直接改成你自己品牌的 App 上架。**
 
-这是 [HioBuy Store](https://github.com/hiobuy/open-source-store) 的原生移动客户端。你的海外客户可以用自己的语言和币种逛淘宝、1688、微店并下单付款，商品到达中国仓库后再合箱、发往海外。Fork 本仓库，换上你自己的名称、Logo 和服务器地址，就能以你自己的名义发布到 App Store 和 Google Play。
+这是 [HioBuy Store](https://github.com/hiobuy/open-source-store) 的原生移动客户端。你的海外客户可以用自己的语言和币种逛淘宝、1688、微店、得物并下单付款，商品到达中国仓库后再合箱、发往海外。Fork 本仓库，换上你自己的名称、Logo 和服务器地址，就能以你自己的名义发布到 App Store 和 Google Play。
 
 > **需要配套后端。** 本 App 只是面向客户的前端。商品、价格、订单、支付和物流都来自你自己部署的 [HioBuy Store](https://github.com/hiobuy/open-source-store) 服务端（运行在 Cloudflare Workers 上）。在部署之前，可以先连公共演示服务器体验。
 

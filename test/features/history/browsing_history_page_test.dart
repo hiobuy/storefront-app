@@ -127,7 +127,7 @@ void main() {
       f.http.enqueue(
         activityPage([
           for (var i = 1; i <= 5; i++) _viewed(i, DateTime(2026, 11, 25, 10)),
-          _viewed(6, DateTime(2026, 11, 24, 20), channel: 'weidian'),
+          _viewed(6, DateTime(2026, 11, 24, 20), channel: 'poizon'),
         ], pageSize: 50),
       );
       await f.open(tester, const BrowsingHistoryRoute().location);
@@ -153,7 +153,7 @@ void main() {
       await tester.tap(_thumbnail(6));
       await tester.pumpAndSettle();
       final product = tester.widget<ProductPage>(find.byType(ProductPage));
-      expect((product.channel, product.id), ('weidian', 'product-6'));
+      expect((product.channel, product.id), ('poizon', 'product-6'));
     },
   );
 

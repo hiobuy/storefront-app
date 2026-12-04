@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'product_detail.dart';
+import 'product_request.dart';
 
 /// One choosable value of a property group (a colour, a size).
 class SkuOption {
@@ -83,6 +86,7 @@ class SkuCatalog {
     required this.skus,
     required this.minQuantity,
     required this.quantityStep,
+    this.maxQuantity = 999,
   });
 
   factory SkuCatalog.fromProduct(ProductDetail product) {
@@ -202,6 +206,7 @@ class SkuCatalog {
       skus: skus,
       minQuantity: product.minOrderQuantity ?? 1,
       quantityStep: product.orderQuantityMultiple ?? 1,
+      maxQuantity: purchaseMaxQuantity(product.channel),
     );
   }
 
@@ -213,6 +218,7 @@ class SkuCatalog {
 
   /// `orderQuantityMultiple`: the stepper moves in these steps.
   final int quantityStep;
+  final int maxQuantity;
 
   /// The website's default: the options of the first SKU that is not out of
   /// stock, else the first SKU.
@@ -276,8 +282,6 @@ class SkuSelection {
     quantity: catalog.minQuantity,
   );
 
-  static const maxQuantity = 999;
-
   final SkuCatalog catalog;
   final Map<int, int> options;
   final int quantity;
@@ -287,8 +291,7 @@ class SkuSelection {
   /// Stock of the chosen SKU shown as Inventory; null when unknown or no SKU.
   int? get stock => sku?.stock;
 
-  int get maxQty =>
-      stock == null || stock! > maxQuantity ? maxQuantity : stock!;
+  int get maxQty => math.min(stock ?? catalog.maxQuantity, catalog.maxQuantity);
 
   int get minQty => catalog.minQuantity;
 
@@ -313,7 +316,7 @@ class SkuSelection {
   SkuSelection decrement() => SkuSelection(
     catalog: catalog,
     options: options,
-    quantity: (quantity - catalog.quantityStep).clamp(0, maxQuantity),
+    quantity: (quantity - catalog.quantityStep).clamp(0, catalog.maxQuantity),
   );
 
   SkuSelection increment() {

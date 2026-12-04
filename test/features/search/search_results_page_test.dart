@@ -107,17 +107,18 @@ void main() {
     expect(f.repository.requests.single.query.keyword, 'kw xyz');
   });
 
-  testWidgets('cards: price in the display currency, no sort or filter', (
-    tester,
-  ) async {
-    final f = await _open(tester);
-    f.repository.complete(_kw, 1, fakePage(0, 2, hasMore: false));
-    await _settle(tester);
-    // 123.45 CNY at the fake rate 0.14 USD per CNY.
-    expect(find.text('\$17.28'), findsNWidgets(2));
-    expect(find.text('Comprehensive'), findsNothing);
-    expect(find.text('Filter'), findsNothing);
-  });
+  testWidgets(
+    '1688 keyword results show display-currency prices and refinements',
+    (tester) async {
+      final f = await _open(tester);
+      f.repository.complete(_kw, 1, fakePage(0, 2, hasMore: false));
+      await _settle(tester);
+      // 123.45 CNY at the fake rate 0.14 USD per CNY.
+      expect(find.text('\$17.28'), findsNWidgets(2));
+      expect(find.text('Comprehensive'), findsOneWidget);
+      expect(find.text('Filter'), findsOneWidget);
+    },
+  );
 
   testWidgets('a product without a price shows none', (tester) async {
     final f = await _open(tester);
@@ -142,7 +143,7 @@ void main() {
     expect(page.id, 'p1');
   });
 
-  testWidgets('source tabs share the screen width with large text', (
+  testWidgets('image source tabs share the screen width with large text', (
     tester,
   ) async {
     usePhoneSurface(tester);
@@ -152,6 +153,7 @@ void main() {
         Scaffold(
           body: SearchSourceTabs(
             selected: SearchChannel.alibaba1688,
+            imageSearch: true,
             onSelect: (_) {},
           ),
         ),
@@ -163,15 +165,64 @@ void main() {
     expect(bar.right, 320);
 
     var tabStart = bar.left;
-    for (final channel in SearchChannel.values) {
+    for (final channel in SearchChannel.values.take(3)) {
       final tab = tester.getRect(find.bySemanticsLabel(channel.label));
       expect(tab.left, closeTo(tabStart, 0.001));
-      expect(
-        tab.width,
-        closeTo(bar.width / SearchChannel.values.length, 0.001),
-      );
+      expect(tab.width, closeTo(bar.width / 3, 0.001));
       tabStart = tab.right;
     }
+  });
+
+  for (final locale in ['en', 'ar']) {
+    testWidgets('four keyword tabs fit or scroll at 320 in $locale', (
+      tester,
+    ) async {
+      usePhoneSurface(tester);
+      tester.view.physicalSize = const Size(320, 844);
+      SearchChannel? selected;
+      await tester.pumpWidget(
+        testApp(
+          Scaffold(
+            body: SearchSourceTabs(
+              selected: SearchChannel.alibaba1688,
+              onSelect: (channel) => selected = channel,
+            ),
+          ),
+          locale: locale,
+          textScale: 1.3,
+        ),
+      );
+      final first = find.text('1688');
+      final last = find.text('Dewu (POIZON)');
+      expect(
+        tester.getCenter(first).dx < tester.getCenter(last).dx,
+        locale == 'en',
+      );
+      await tester.timedDragFrom(
+        tester.getCenter(find.text('Taobao')),
+        Offset(locale == 'ar' ? 290 : -290, 0),
+        const Duration(milliseconds: 450),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(last);
+      expect(selected, SearchChannel.poizon);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('a Poizon image route falls back to 1688 and hides its tab', (
+    tester,
+  ) async {
+    final f = await _open(
+      tester,
+      token: 'tok',
+      route: '/search/results?img=https%3A%2F%2Fexample.test%2Fphoto.jpg&platform=poizon',
+    );
+    expect(
+      f.repository.requests.single.query.channel,
+      SearchChannel.alibaba1688,
+    );
+    expect(find.text('Dewu (POIZON)'), findsNothing);
   });
 
   testWidgets('source tabs search again in that marketplace', (tester) async {
@@ -189,19 +240,95 @@ void main() {
     f.repository.complete(taobao, 1, fakePage(50, 2, hasMore: false));
     await _settle(tester);
     expect(_title('Running shoe 50'), findsOneWidget);
+    expect(find.text('Filter'), findsOneWidget);
 
     await tester.tap(find.text('Weidian'));
     await tester.pump();
     expect(f.repository.requests.last.query.channel, SearchChannel.weidian);
+    expect(find.text('Filter'), findsNothing);
+
+    final poizonTab = find.text('Dewu (POIZON)');
+    await tester.ensureVisible(poizonTab);
+    await tester.tap(poizonTab);
+    await tester.pump();
+    expect(f.repository.requests.last.query.channel, SearchChannel.poizon);
+    expect(find.text('Filter'), findsNothing);
+  });
+
+  testWidgets('1688 keyword chips apply on Confirm and restore across tabs', (
+    tester,
+  ) async {
+    final f = await _open(tester);
+    SearchRefinements active() => f.repository.requests.last.query.refinements;
+    Future<void> openFilters() async {
+      await tester.tap(find.text('Filter'));
+      await _settle(tester);
+    }
+
+    await openFilters();
+    expect(find.text('Service Guarantee'), findsOneWidget);
+    expect(find.text('7-Day No Reason Return'), findsNothing);
+    expect(find.text('Certified Factory'), findsNothing);
+    await tester.tap(find.text('Ships in 24 hrs'));
+    await tester.pump();
+    expect(active(), SearchRefinements.none);
+    await tester.tap(find.text('Ships Today'));
+    await tester.pump();
+    await tester.tap(find.text('Curated'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).first, '25.5');
+    expect(active(), SearchRefinements.none);
+    await tester.tap(find.text('Confirm'));
+    await _settle(tester);
+    expect(active().filters, {'shipInToday', 'isQqyx'});
+    expect(active().priceStart, '25.5');
+    expect(find.text('2'), findsOneWidget);
+
+    await tester.tap(find.text('Taobao'));
+    await _settle(tester);
+    expect(active().priceStart, '25.5');
+    expect(active().filters, isEmpty);
+    expect(find.text('2'), findsNothing);
+    await openFilters();
+    expect(find.text('Service Guarantee'), findsNothing);
+    await tester.tapAt(const Offset(195, 40));
+    await _settle(tester);
+
+    await tester.tap(find.text('1688'));
+    await _settle(tester);
+    expect(active().filters, {'shipInToday', 'isQqyx'});
+    expect(find.text('2'), findsOneWidget);
+
+    await tester.tap(find.text('Taobao'));
+    await _settle(tester);
+    await openFilters();
+    await tester.tap(find.text('Reset'));
+    await _settle(tester);
+    await tester.tap(find.text('1688'));
+    await _settle(tester);
+    expect(active(), SearchRefinements.none);
   });
 
   testWidgets('infinite scroll: loading more, then "No more products"', (
     tester,
   ) async {
     final f = await _open(tester);
-    f.repository.complete(_kw, 1, fakePage(0, 20));
+    await tester.tap(find.text('Filter'));
     await _settle(tester);
-    expect(f.repository.requests.map((r) => r.page), [1]);
+    await tester.enterText(find.byType(TextField).first, '10');
+    await tester.tap(find.text('Ships in 48 hrs'));
+    await tester.pump();
+    await tester.tap(find.text('Confirm'));
+    await _settle(tester);
+    final filtered = _kw.copyWith(
+      refinements: const SearchRefinements(
+        priceStart: '10',
+        filters: {'shipIn48Hours'},
+      ),
+    );
+    f.repository.complete(filtered, 1, fakePage(0, 20));
+    await _settle(tester);
+    expect(f.repository.requests.last, (query: filtered, page: 1));
 
     // Scrolling towards the end asks for page 2 and shows the footer.
     await tester.scrollUntilVisible(
@@ -209,9 +336,9 @@ void main() {
       300,
       scrollable: _gridScrollable,
     );
-    expect(f.repository.requests.map((r) => r.page), [1, 2]);
+    expect(f.repository.requests.last, (query: filtered, page: 2));
 
-    f.repository.complete(_kw, 2, fakePage(20, 4, hasMore: false));
+    f.repository.complete(filtered, 2, fakePage(20, 4, hasMore: false));
     await _settle(tester);
     await tester.scrollUntilVisible(
       find.text('No more products'),
@@ -219,7 +346,12 @@ void main() {
       scrollable: _gridScrollable,
     );
     expect(find.text('Loading more…'), findsNothing);
-    expect(f.repository.requests.map((r) => r.page), [1, 2]);
+    expect(
+      f.repository.requests
+          .where((request) => request.query == filtered)
+          .map((r) => r.page),
+      [1, 2],
+    );
   });
 
   testWidgets('no results: the magnifier and "No products found"', (
@@ -271,6 +403,32 @@ void main() {
     expect(_title('Running shoe 70'), findsOneWidget);
   });
 
+  testWidgets('a pricing failure after applying a range uses the error state', (
+    tester,
+  ) async {
+    final f = await _open(tester);
+    await tester.tap(find.text('Filter'));
+    await _settle(tester);
+    await tester.enterText(find.byType(TextField).last, '50');
+    await tester.tap(find.text('Confirm'));
+    await _settle(tester);
+    final query = f.repository.requests.last.query;
+    expect(query.refinements.priceEnd, '50');
+    f.repository.fail(
+      query,
+      1,
+      const ServerFailure(
+        statusCode: 409,
+        code: 'PRICING_REQUIRED',
+        serverMessage: 'Product prices are not configured.',
+      ),
+    );
+    await _settle(tester);
+    expect(find.byType(ErrorState), findsOneWidget);
+    expect(find.text('Product prices are not configured.'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+  });
+
   testWidgets('a failed refresh keeps the list and toasts the reason', (
     tester,
   ) async {
@@ -290,11 +448,16 @@ void main() {
     ]);
   });
 
-  testWidgets('the bar is display-only: it opens Search with the term', (
+  testWidgets('editing a keyword retains the current marketplace and sort', (
     tester,
   ) async {
     final f = await _open(tester);
-    f.repository.complete(_kw, 1, fakePage(0, 2, hasMore: false));
+    await tester.tap(find.text('Taobao'));
+    await tester.pump();
+    await tester.tap(find.text('Price'));
+    await tester.pump();
+    final before = f.repository.requests.last.query;
+    f.repository.complete(before, 1, fakePage(0, 2, hasMore: false));
     await _settle(tester);
     expect(find.byType(TextField), findsNothing);
 
@@ -306,7 +469,6 @@ void main() {
         .controller;
     expect(controller.text, 'running shoes');
 
-    // Searching something else stacks new results over the old ones.
     await tester.enterText(find.byType(TextField), 'hoodie');
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pump();
@@ -315,6 +477,40 @@ void main() {
       tester.widget<SearchResultsPage>(find.byType(SearchResultsPage)).keyword,
       'hoodie',
     );
+    final updated = f.repository.requests.last;
+    expect(updated.query.channel, SearchChannel.taobao);
+    expect(updated.query.refinements.sort, SearchSort.priceAsc);
+    expect(updated.page, 1);
+  });
+
+  testWidgets('a new image retains price controls and hides keyword chips', (
+    tester,
+  ) async {
+    final f = await _open(tester, token: 'tok');
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.text('Price'));
+      await _settle(tester);
+    }
+    await tester.tap(find.text('Filter'));
+    await _settle(tester);
+    await tester.tap(find.text('Curated'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).last, '100');
+    await tester.tap(find.text('Confirm'));
+    await _settle(tester);
+
+    await tester.tap(find.bySemanticsLabel('Upload image to search'));
+    await _settle(tester);
+    await tester.tap(find.text('Choose from gallery'));
+    await _settle(tester);
+    final updated = f.repository.requests.last;
+    expect(updated.query.img, 'tmp_up_1');
+    expect(
+      updated.query.refinements,
+      const SearchRefinements(sort: SearchSort.priceDesc, priceEnd: '100'),
+    );
+    expect(updated.page, 1);
+    expect(find.text('Dewu (POIZON)'), findsNothing);
   });
 
   testWidgets('the bar\'s Search button also opens Search', (tester) async {

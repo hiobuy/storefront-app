@@ -78,6 +78,7 @@ Map<String, Object?> standardGroupJson(
 
 Map<String, Object?> manualItemJson(
   String id, {
+  String platform = 'jd',
   int version = 3,
   String state = 'draft',
   List<int> quantities = const [2],
@@ -86,7 +87,7 @@ Map<String, Object?> manualItemJson(
   'id': id,
   'form': {
     'id': '11111111-1111-4111-8111-111111111111',
-    'sourcePlatform': 'jd',
+    'sourcePlatform': platform,
     'sellerName': 'JD seller',
     'domesticShippingCents': 0,
     'remark': '',
@@ -187,11 +188,18 @@ CartGroup manualGroup(List<ManualEntry> entries, {String? shopName}) =>
 
 ManualEntry manualEntry(
   String id, {
+  String platform = 'jd',
   int version = 3,
   List<int> quantities = const [2],
   String state = 'draft',
 }) => parseManualEntry(
-  manualItemJson(id, version: version, quantities: quantities, state: state),
+  manualItemJson(
+    id,
+    platform: platform,
+    version: version,
+    quantities: quantities,
+    state: state,
+  ),
 );
 
 /// Answers the cart from memory and records every write.
@@ -262,6 +270,7 @@ class FakeCartRepository implements CartRepository {
     if (error != null) throw error;
     return manualEntry(
       entry.id,
+      platform: entry.sourcePlatform,
       version: entry.version + 1,
       quantities: quantities,
     );

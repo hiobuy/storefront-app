@@ -793,6 +793,80 @@ void main() {
       expect(find.byType(SkuSheet), findsNothing);
     });
 
+    testWidgets(
+      'Poizon adds separate SKUs with a per-SKU stock and quantity cap',
+      (tester) async {
+        final repo = FakeProductRepository(
+          product: fakeProductJson(
+            id: 'dw123',
+            channel: 'poizon',
+            shopName: null,
+            minOrder: 1,
+            variants: [
+              fakeVariant('dw38', 'Sunset', 'EU 38', stock: 120),
+              fakeVariant('dw39', 'Sunset', 'EU 39', stock: 3),
+            ],
+          ),
+        );
+        await _open(tester, repo, route: '/product/poizon/dw123', agreed: true);
+        await _openSheet(tester);
+        final plus = _semantic('Increase quantity');
+        for (var i = 0; i < 4; i++) {
+          await tester.tap(plus);
+          await tester.pump();
+        }
+        expect(tester.widget<Semantics>(plus).properties.enabled, isFalse);
+        await tester.tap(_sheetButton);
+        await _settle(tester);
+
+        await _openSheet(tester);
+        await tester.tap(find.text('EU 39'));
+        await tester.pump();
+        for (var i = 0; i < 2; i++) {
+          await tester.tap(plus);
+          await tester.pump();
+        }
+        expect(tester.widget<Semantics>(plus).properties.enabled, isFalse);
+        await tester.tap(_sheetButton);
+        await _settle(tester);
+        expect(repo.added, [
+          (channel: 'poizon', id: 'dw123', sku: 'dw38', quantity: 5),
+          (channel: 'poizon', id: 'dw123', sku: 'dw39', quantity: 3),
+        ]);
+      },
+    );
+
+    testWidgets('Poizon Buy Now explains the limit and previews one SKU', (
+      tester,
+    ) async {
+      final checkout = FakeCheckoutRepository();
+      final product = FakeProductRepository(
+        product: fakeProductJson(id: 'dw123', channel: 'poizon', minOrder: 1),
+      );
+      await _open(
+        tester,
+        product,
+        route: '/product/poizon/dw123',
+        agreed: true,
+        checkout: checkout,
+      );
+      await tester.tap(find.text('Buy Now'));
+      await _settle(tester);
+      expect(
+        find.text('Dewu (POIZON) orders allow one SKU and up to 5 units'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Buy Now').last);
+      await _settle(tester);
+      expect(checkout.productSelections.single, (
+        id: 'dw123',
+        channel: 'poizon',
+        sku: 's-or-38',
+        quantity: 1,
+      ));
+      expect(find.byType(CheckoutPage), findsOneWidget);
+    });
+
     testWidgets('a failure shows the server message and keeps the sheet', (
       tester,
     ) async {

@@ -11,6 +11,8 @@ void main() {
       expect(shopQuery(platform: 'Weidian').browsable, isTrue);
       expect(shopQuery(platform: ' 1688 ').channel, '1688');
       expect(shopQuery(platform: 'taobao').browsable, isFalse);
+      expect(shopQuery(platform: 'Poizon').channel, 'poizon');
+      expect(shopQuery(platform: 'Poizon').browsable, isFalse);
       expect(shopQuery(platform: 'amazon').browsable, isFalse);
       expect(shopQuery(platform: 'amazon').channel, isNull);
       expect(shopQuery(listingShopId: '').browsable, isFalse);

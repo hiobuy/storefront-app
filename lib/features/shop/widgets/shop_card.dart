@@ -37,6 +37,7 @@ class ShopCard extends StatelessWidget {
   /// Brand name of a known marketplace; null for any other platform.
   static String? _brand(String platform) {
     final key = platform.trim().toLowerCase();
+    if (key == 'poizon') return 'Dewu (POIZON)'.tr();
     for (final channel in SearchChannel.values) {
       if (channel.apiValue == key) return channel.label;
     }

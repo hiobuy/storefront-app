@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
 import '../../core/theme/app_colors.dart';
@@ -20,10 +21,11 @@ import 'widgets/search_icons.dart';
 /// history chips, or the how-to card while there is no history. A keyword
 /// opens the results, a pasted product link opens that product.
 class SearchPage extends ConsumerStatefulWidget {
-  const SearchPage({super.key, this.initialText});
+  const SearchPage({super.key, this.initialText, this.returnQuery = false});
 
   /// Prefill (the term the results were showing).
   final String? initialText;
+  final bool returnQuery;
 
   @override
   ConsumerState<SearchPage> createState() => _SearchPageState();
@@ -67,7 +69,12 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     unawaited(ref.read(searchHistoryProvider.notifier).add(input));
     switch (intent) {
       case KeywordSearch(:final keyword):
-        SearchResultsRoute(keyword: keyword).pushReplacement(context);
+        final results = SearchResultsRoute(keyword: keyword);
+        if (widget.returnQuery) {
+          context.pop(results);
+        } else {
+          results.pushReplacement(context);
+        }
       case ProductLinkSearch(:final channel, :final itemId):
         ProductRoute(channel: channel, id: itemId).pushReplacement(context);
       case ShortProductLinkSearch(:final channel, :final link):
@@ -75,6 +82,13 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       case EmptySearch():
         break;
     }
+  }
+
+  Future<void> _openCamera() async {
+    final result = await SearchImageRoute(
+      $extra: widget.returnQuery ? true : null,
+    ).push<SearchResultsRoute>(context);
+    if (mounted && result != null) context.pop(result);
   }
 
   Future<void> _askClearHistory() async {
@@ -142,9 +156,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   ),
                 ],
                 SizedBox(width: 6.w),
-                SearchCameraButton(
-                  onTap: () => const SearchImageRoute().push<void>(context),
-                ),
+                SearchCameraButton(onTap: () => unawaited(_openCamera())),
                 SizedBox(width: 6.w),
                 SearchSubmitButton(onTap: () => _submit(_controller.text)),
               ],
@@ -269,8 +281,8 @@ class _History extends StatelessWidget {
   }
 }
 
-/// Shown while there is no history: the three platforms and a one-line
-/// how-to.
+/// Shown while there is no history: the supported marketplaces and how to
+/// search them.
 class _HowTo extends StatelessWidget {
   const _HowTo();
 
@@ -288,7 +300,12 @@ class _HowTo extends StatelessWidget {
         children: [
           Row(
             children: [
-              for (final platform in ['taobao', '1688', 'weidian']) ...[
+              for (final platform in [
+                'taobao',
+                '1688',
+                'weidian',
+                'poizon',
+              ]) ...[
                 PlatformLogo(platform: platform, size: 22, radius: 6),
                 SizedBox(width: 8.w),
               ],
@@ -296,7 +313,7 @@ class _HowTo extends StatelessWidget {
           ),
           SizedBox(height: 12.w),
           Text(
-            'Search by product name, paste a product link from Taobao, 1688 or Weidian, or tap the camera to search by image.'
+            'Search four marketplaces by keyword or link, or use a photo for Taobao, 1688 and Weidian'
                 .tr(),
             style: TextStyle(
               fontSize: 13.sp,

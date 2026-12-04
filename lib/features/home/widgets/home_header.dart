@@ -328,8 +328,9 @@ class _ShopFrom extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final platforms = 'Taobao · 1688 · Weidian · Dewu (POIZON)'.tr();
     return Semantics(
-      label: '${'Shop from'.tr()}: Taobao, 1688, Weidian',
+      label: '${'Shop from'.tr()}: $platforms',
       excludeSemantics: true,
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 2.w),
@@ -345,6 +346,8 @@ class _ShopFrom extends StatelessWidget {
             const PlatformLogo(platform: '1688', size: 20),
             SizedBox(width: 10.w),
             const PlatformLogo(platform: 'weidian', size: 20),
+            SizedBox(width: 10.w),
+            const PlatformLogo(platform: 'poizon', size: 20),
           ],
         ),
       ),

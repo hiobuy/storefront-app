@@ -48,10 +48,11 @@ class _CheckoutShopCardState extends State<CheckoutShopCard> {
             Expanded(
               child: Text(
                 name == null || name.isEmpty
-                    ? switch (shop.platform) {
+                    ? switch (shop.platform.toLowerCase()) {
                         '1688' => '1688'.tr(),
                         'taobao' => 'Taobao'.tr(),
                         'weidian' => 'Weidian'.tr(),
+                        'poizon' => 'Dewu (POIZON)'.tr(),
                         _ => 'Unknown Shop'.tr(),
                       }
                     : name,
